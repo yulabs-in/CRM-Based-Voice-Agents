@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Users, UserPlus, Building2, Handshake, KanbanSquare, CheckSquare, CalendarDays,
   Bot, Megaphone, PhoneCall, PhoneOff, Radio, FileText, Disc3, Brain, Workflow, Zap, ListChecks, Clock,
   Mail, MessageCircle, MessageSquare, History, BarChart3, LineChart, PieChart, Trophy, FileBarChart,
-  Plug, UsersRound, Settings, FolderKanban, ReceiptText, Wallet, IdCard, RefreshCw, FileSpreadsheet, type LucideIcon, Code2, Globe, BadgeCheck,
+  Plug, UsersRound, Settings, FolderKanban, ReceiptText, Wallet, IdCard, RefreshCw, FileSpreadsheet, type LucideIcon, Code2, Globe, BadgeCheck, Coins, History as HistoryIcon, AudioLines, BookOpen, Sparkles,
 } from "lucide-react";
 
 export type NavItem = { label: string; icon: LucideIcon; to?: string };
@@ -35,6 +35,7 @@ export const NAV: NavGroup[] = [
   {
     label: "AI Voice",
     items: [
+      { label: "Agent Builder", icon: Sparkles, to: "/agent-builder" }, { label: "Voice Library", icon: AudioLines, to: "/voices" },
       { label: "Voice Agents", icon: Bot, to: "/voice-agents" }, { label: "Call Campaigns", icon: Megaphone, to: "/call-campaigns" },
       { label: "Call History", icon: PhoneCall, to: "/call-history" }, { label: "Live Calls", icon: Radio, to: "/live-calls" },
       { label: "Transcripts", icon: FileText, to: "/transcripts" }, { label: "Call Recordings", icon: Disc3, to: "/call-recordings" },
@@ -58,6 +59,15 @@ export const NAV: NavGroup[] = [
       { label: "Reports", icon: FileSpreadsheet, to: "/reports" },
       { label: "Custom Reports", icon: FileBarChart, to: "/custom-reports" },
       { label: "Usage & Cost", icon: Wallet, to: "/usage" },
+    ],
+  },
+  {
+    label: "Billing",
+    items: [
+      { label: "Credits & Billing", icon: Coins, to: "/billing" },
+      { label: "Credit Usage", icon: HistoryIcon, to: "/credit-usage" },
+      { label: "Pricing", icon: Wallet, to: "/pricing" },
+      { label: "Guides", icon: BookOpen, to: "/docs" },
     ],
   },
   {

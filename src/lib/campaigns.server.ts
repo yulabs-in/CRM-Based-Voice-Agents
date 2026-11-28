@@ -31,6 +31,7 @@ export async function runCampaignLaunch(client: SupabaseClient<Database>, campai
     const contactIds = campaign.contact_ids?.length ? campaign.contact_ids : null;
     if (!campaign.project_id && !contactIds) throw new Error("Choose the project whose contacts should be called");
     if (!campaign.agent_id) throw new Error("Choose a voice agent");
+    await (await import("@/lib/billing.server")).assertCreditsAvailable(campaign.organization_id);
 
     const { data: agent } = await client.from("voice_agents")
       .select("id, status, greeting, greeting_no_name, agent_variables, sarvam_agent_id, sarvam_app_version, sarvam_connection_id, sarvam_agent_phone_number").eq("id", campaign.agent_id).maybeSingle();

@@ -15,7 +15,7 @@ import { inr } from "@/lib/format";
 
 type CallRow = {
   id: string; organization_id: string; agent_id: string | null; contact_id: string | null; phone: string | null; status: string;
-  outcome: string | null; sentiment: string | null; summary: string | null; answers: unknown; crm_synced_at: string | null; ended_at: string | null;
+  outcome: string | null; sentiment: string | null; summary: string | null; answers: unknown; crm_synced_at: string | null; ended_at: string | null; duration_seconds?: number | null;
 };
 type LeadRow = { id: string; status: string; score: number; value: number; name?: string | null };
 type ContactRow = { id: string; first_name: string; last_name: string | null; phone: string | null; email: string | null; project_id: string | null };
@@ -107,10 +107,19 @@ async function saveOrderFromCall(org: string, contactId: string, dealId: string 
 /** Applies one finished call to the CRM. Safe to call repeatedly: only the first caller does the work. */
 export async function applyCallOutcomeToCrm(callId: string): Promise<CrmSyncResult> {
   const { data } = await supabaseAdmin.from("calls")
-    .select("id, organization_id, agent_id, contact_id, phone, status, outcome, sentiment, summary, answers, crm_synced_at, ended_at").eq("id", callId).maybeSingle();
+    .select("id, organization_id, agent_id, contact_id, phone, status, outcome, sentiment, summary, answers, crm_synced_at, ended_at, duration_seconds").eq("id", callId).maybeSingle();
   const call = data as CallRow | null;
   if (!call) return { applied: false, detail: "Call not found" };
   if (call.crm_synced_at) return { applied: false, detail: "Already applied" };
+  // Prepaid credits: charge a finished call once (idempotent per call; no-op for workspaces without prepaid billing).
+  if (call.status === "completed" && call.duration_seconds) {
+    try {
+      const { chargeCallCredits } = await import("@/lib/billing.server");
+      await chargeCallCredits(call.organization_id, call.id, Number(call.duration_seconds));
+    } catch (error) {
+      console.error("[billing] could not charge call credits", call.id, error instanceof Error ? error.message : error);
+    }
+  }
   let rules: OutcomeRule[] | null = null;
   if (call.agent_id) {
     const { data: ruleRows, error: rulesError } = await supabaseAdmin.from("agent_outcome_rules").select("*").eq("agent_id", call.agent_id);

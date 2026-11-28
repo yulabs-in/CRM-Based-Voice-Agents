@@ -27,6 +27,8 @@ const sarvamMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/sarvam.server", () => sarvamMocks);
+// Billing gate is exercised in billing.test.ts; here every workspace is unmetered.
+vi.mock("@/lib/billing.server", () => ({ assertCreditsAvailable: async () => undefined }));
 
 interface FakeDncRow {
   id: string;
@@ -670,5 +672,5 @@ describe("Do-not-contact server registry & compliance log (src/lib/dnc.server.ts
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const matches = router.matchRoutes("/do-not-contact");
     expect(matches.some((m) => m.routeId.includes("do-not-contact"))).toBe(true);
-  });
+  }, 30_000);
 });

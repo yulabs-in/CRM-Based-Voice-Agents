@@ -12,10 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedAppActivityTimelineRouteImport } from './routes/_authenticated/_app/activity-timeline'
+import { Route as AuthenticatedAppAgentBuilderRouteImport } from './routes/_authenticated/_app/agent-builder'
+import { Route as AuthenticatedAppBillingRouteImport } from './routes/_authenticated/_app/billing'
 import { Route as AuthenticatedAppCallAnalyticsRouteImport } from './routes/_authenticated/_app/call-analytics'
 import { Route as AuthenticatedAppCallHistoryRouteImport } from './routes/_authenticated/_app/call-history'
 import { Route as AuthenticatedAppCallIntelligenceRouteImport } from './routes/_authenticated/_app/call-intelligence'
@@ -23,6 +27,7 @@ import { Route as AuthenticatedAppCallRecordingsRouteImport } from './routes/_au
 import { Route as AuthenticatedAppCampaignAnalyticsRouteImport } from './routes/_authenticated/_app/campaign-analytics'
 import { Route as AuthenticatedAppCompaniesRouteImport } from './routes/_authenticated/_app/companies'
 import { Route as AuthenticatedAppContactsRouteImport } from './routes/_authenticated/_app/contacts'
+import { Route as AuthenticatedAppCreditUsageRouteImport } from './routes/_authenticated/_app/credit-usage'
 import { Route as AuthenticatedAppCustomReportsRouteImport } from './routes/_authenticated/_app/custom-reports'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/_app/dashboard'
 import { Route as AuthenticatedAppDealsRouteImport } from './routes/_authenticated/_app/deals'
@@ -54,10 +59,12 @@ import { Route as AuthenticatedAppTriggersRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppUsageRouteImport } from './routes/_authenticated/_app/usage'
 import { Route as AuthenticatedAppVerificationRouteImport } from './routes/_authenticated/_app/verification'
 import { Route as AuthenticatedAppVoiceAgentsRouteImport } from './routes/_authenticated/_app/voice-agents'
+import { Route as AuthenticatedAppVoicesRouteImport } from './routes/_authenticated/_app/voices'
 import { Route as AuthenticatedAppWhatsappRouteImport } from './routes/_authenticated/_app/whatsapp'
 import { Route as AuthenticatedAppWorkflowsRouteImport } from './routes/_authenticated/_app/workflows'
 import { Route as AuthenticatedInviteTokenRouteImport } from './routes/_authenticated/invite.$token'
 import { Route as ApiPublicCronSyncRouteImport } from './routes/api/public/cron-sync'
+import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicSarvamCallWebhookRouteImport } from './routes/api/public/sarvam-call-webhook'
 import { Route as ApiPublicSarvamCampaignWebhookRouteImport } from './routes/api/public/sarvam-campaign-webhook'
 import { Route as ApiPublicSarvamWebhookRouteImport } from './routes/api/public/sarvam-webhook'
@@ -90,6 +97,16 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -110,6 +127,17 @@ const AuthenticatedAppActivityTimelineRoute =
     path: '/activity-timeline',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAgentBuilderRoute =
+  AuthenticatedAppAgentBuilderRouteImport.update({
+    id: '/agent-builder',
+    path: '/agent-builder',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppBillingRoute = AuthenticatedAppBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppCallAnalyticsRoute =
   AuthenticatedAppCallAnalyticsRouteImport.update({
     id: '/call-analytics',
@@ -150,6 +178,12 @@ const AuthenticatedAppContactsRoute =
   AuthenticatedAppContactsRouteImport.update({
     id: '/contacts',
     path: '/contacts',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppCreditUsageRoute =
+  AuthenticatedAppCreditUsageRouteImport.update({
+    id: '/credit-usage',
+    path: '/credit-usage',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppCustomReportsRoute =
@@ -327,6 +361,11 @@ const AuthenticatedAppVoiceAgentsRoute =
     path: '/voice-agents',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppVoicesRoute = AuthenticatedAppVoicesRouteImport.update({
+  id: '/voices',
+  path: '/voices',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppWhatsappRoute =
   AuthenticatedAppWhatsappRouteImport.update({
     id: '/whatsapp',
@@ -350,6 +389,12 @@ const ApiPublicCronSyncRoute = ApiPublicCronSyncRouteImport.update({
   path: '/api/public/cron-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicRazorpayWebhookRoute =
+  ApiPublicRazorpayWebhookRouteImport.update({
+    id: '/api/public/razorpay-webhook',
+    path: '/api/public/razorpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicSarvamCallWebhookRoute =
   ApiPublicSarvamCallWebhookRouteImport.update({
     id: '/api/public/sarvam-call-webhook',
@@ -447,9 +492,13 @@ const ApiV1ContactsIdRoute = ApiV1ContactsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/docs': typeof DocsRoute
+  '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
+  '/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
+  '/billing': typeof AuthenticatedAppBillingRoute
   '/call-analytics': typeof AuthenticatedAppCallAnalyticsRoute
   '/call-history': typeof AuthenticatedAppCallHistoryRoute
   '/call-intelligence': typeof AuthenticatedAppCallIntelligenceRoute
@@ -457,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/campaign-analytics': typeof AuthenticatedAppCampaignAnalyticsRoute
   '/companies': typeof AuthenticatedAppCompaniesRoute
   '/contacts': typeof AuthenticatedAppContactsRoute
+  '/credit-usage': typeof AuthenticatedAppCreditUsageRoute
   '/custom-reports': typeof AuthenticatedAppCustomReportsRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/deals': typeof AuthenticatedAppDealsRoute
@@ -488,10 +538,12 @@ export interface FileRoutesByFullPath {
   '/usage': typeof AuthenticatedAppUsageRoute
   '/verification': typeof AuthenticatedAppVerificationRoute
   '/voice-agents': typeof AuthenticatedAppVoiceAgentsRoute
+  '/voices': typeof AuthenticatedAppVoicesRoute
   '/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/invite/$token': typeof AuthenticatedInviteTokenRoute
   '/api/public/cron-sync': typeof ApiPublicCronSyncRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sarvam-call-webhook': typeof ApiPublicSarvamCallWebhookRoute
   '/api/public/sarvam-campaign-webhook': typeof ApiPublicSarvamCampaignWebhookRoute
   '/api/public/sarvam-webhook': typeof ApiPublicSarvamWebhookRoute
@@ -513,9 +565,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/docs': typeof DocsRoute
+  '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
+  '/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
+  '/billing': typeof AuthenticatedAppBillingRoute
   '/call-analytics': typeof AuthenticatedAppCallAnalyticsRoute
   '/call-history': typeof AuthenticatedAppCallHistoryRoute
   '/call-intelligence': typeof AuthenticatedAppCallIntelligenceRoute
@@ -523,6 +579,7 @@ export interface FileRoutesByTo {
   '/campaign-analytics': typeof AuthenticatedAppCampaignAnalyticsRoute
   '/companies': typeof AuthenticatedAppCompaniesRoute
   '/contacts': typeof AuthenticatedAppContactsRoute
+  '/credit-usage': typeof AuthenticatedAppCreditUsageRoute
   '/custom-reports': typeof AuthenticatedAppCustomReportsRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/deals': typeof AuthenticatedAppDealsRoute
@@ -554,10 +611,12 @@ export interface FileRoutesByTo {
   '/usage': typeof AuthenticatedAppUsageRoute
   '/verification': typeof AuthenticatedAppVerificationRoute
   '/voice-agents': typeof AuthenticatedAppVoiceAgentsRoute
+  '/voices': typeof AuthenticatedAppVoicesRoute
   '/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/invite/$token': typeof AuthenticatedInviteTokenRoute
   '/api/public/cron-sync': typeof ApiPublicCronSyncRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sarvam-call-webhook': typeof ApiPublicSarvamCallWebhookRoute
   '/api/public/sarvam-campaign-webhook': typeof ApiPublicSarvamCampaignWebhookRoute
   '/api/public/sarvam-webhook': typeof ApiPublicSarvamWebhookRoute
@@ -581,10 +640,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/docs': typeof DocsRoute
+  '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/_app/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
+  '/_authenticated/_app/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
+  '/_authenticated/_app/billing': typeof AuthenticatedAppBillingRoute
   '/_authenticated/_app/call-analytics': typeof AuthenticatedAppCallAnalyticsRoute
   '/_authenticated/_app/call-history': typeof AuthenticatedAppCallHistoryRoute
   '/_authenticated/_app/call-intelligence': typeof AuthenticatedAppCallIntelligenceRoute
@@ -592,6 +655,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/campaign-analytics': typeof AuthenticatedAppCampaignAnalyticsRoute
   '/_authenticated/_app/companies': typeof AuthenticatedAppCompaniesRoute
   '/_authenticated/_app/contacts': typeof AuthenticatedAppContactsRoute
+  '/_authenticated/_app/credit-usage': typeof AuthenticatedAppCreditUsageRoute
   '/_authenticated/_app/custom-reports': typeof AuthenticatedAppCustomReportsRoute
   '/_authenticated/_app/dashboard': typeof AuthenticatedAppDashboardRoute
   '/_authenticated/_app/deals': typeof AuthenticatedAppDealsRoute
@@ -623,10 +687,12 @@ export interface FileRoutesById {
   '/_authenticated/_app/usage': typeof AuthenticatedAppUsageRoute
   '/_authenticated/_app/verification': typeof AuthenticatedAppVerificationRoute
   '/_authenticated/_app/voice-agents': typeof AuthenticatedAppVoiceAgentsRoute
+  '/_authenticated/_app/voices': typeof AuthenticatedAppVoicesRoute
   '/_authenticated/_app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/_authenticated/_app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/_authenticated/invite/$token': typeof AuthenticatedInviteTokenRoute
   '/api/public/cron-sync': typeof ApiPublicCronSyncRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sarvam-call-webhook': typeof ApiPublicSarvamCallWebhookRoute
   '/api/public/sarvam-campaign-webhook': typeof ApiPublicSarvamCampaignWebhookRoute
   '/api/public/sarvam-webhook': typeof ApiPublicSarvamWebhookRoute
@@ -650,9 +716,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/docs'
+    | '/pricing'
     | '/reset-password'
     | '/onboarding'
     | '/activity-timeline'
+    | '/agent-builder'
+    | '/billing'
     | '/call-analytics'
     | '/call-history'
     | '/call-intelligence'
@@ -660,6 +730,7 @@ export interface FileRouteTypes {
     | '/campaign-analytics'
     | '/companies'
     | '/contacts'
+    | '/credit-usage'
     | '/custom-reports'
     | '/dashboard'
     | '/deals'
@@ -691,10 +762,12 @@ export interface FileRouteTypes {
     | '/usage'
     | '/verification'
     | '/voice-agents'
+    | '/voices'
     | '/whatsapp'
     | '/workflows'
     | '/invite/$token'
     | '/api/public/cron-sync'
+    | '/api/public/razorpay-webhook'
     | '/api/public/sarvam-call-webhook'
     | '/api/public/sarvam-campaign-webhook'
     | '/api/public/sarvam-webhook'
@@ -716,9 +789,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/docs'
+    | '/pricing'
     | '/reset-password'
     | '/onboarding'
     | '/activity-timeline'
+    | '/agent-builder'
+    | '/billing'
     | '/call-analytics'
     | '/call-history'
     | '/call-intelligence'
@@ -726,6 +803,7 @@ export interface FileRouteTypes {
     | '/campaign-analytics'
     | '/companies'
     | '/contacts'
+    | '/credit-usage'
     | '/custom-reports'
     | '/dashboard'
     | '/deals'
@@ -757,10 +835,12 @@ export interface FileRouteTypes {
     | '/usage'
     | '/verification'
     | '/voice-agents'
+    | '/voices'
     | '/whatsapp'
     | '/workflows'
     | '/invite/$token'
     | '/api/public/cron-sync'
+    | '/api/public/razorpay-webhook'
     | '/api/public/sarvam-call-webhook'
     | '/api/public/sarvam-campaign-webhook'
     | '/api/public/sarvam-webhook'
@@ -783,10 +863,14 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/docs'
+    | '/pricing'
     | '/reset-password'
     | '/_authenticated/_app'
     | '/_authenticated/onboarding'
     | '/_authenticated/_app/activity-timeline'
+    | '/_authenticated/_app/agent-builder'
+    | '/_authenticated/_app/billing'
     | '/_authenticated/_app/call-analytics'
     | '/_authenticated/_app/call-history'
     | '/_authenticated/_app/call-intelligence'
@@ -794,6 +878,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/campaign-analytics'
     | '/_authenticated/_app/companies'
     | '/_authenticated/_app/contacts'
+    | '/_authenticated/_app/credit-usage'
     | '/_authenticated/_app/custom-reports'
     | '/_authenticated/_app/dashboard'
     | '/_authenticated/_app/deals'
@@ -825,10 +910,12 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/usage'
     | '/_authenticated/_app/verification'
     | '/_authenticated/_app/voice-agents'
+    | '/_authenticated/_app/voices'
     | '/_authenticated/_app/whatsapp'
     | '/_authenticated/_app/workflows'
     | '/_authenticated/invite/$token'
     | '/api/public/cron-sync'
+    | '/api/public/razorpay-webhook'
     | '/api/public/sarvam-call-webhook'
     | '/api/public/sarvam-campaign-webhook'
     | '/api/public/sarvam-webhook'
@@ -852,8 +939,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  DocsRoute: typeof DocsRoute
+  PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicCronSyncRoute: typeof ApiPublicCronSyncRoute
+  ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicSarvamCallWebhookRoute: typeof ApiPublicSarvamCallWebhookRoute
   ApiPublicSarvamCampaignWebhookRoute: typeof ApiPublicSarvamCampaignWebhookRoute
   ApiPublicSarvamWebhookRoute: typeof ApiPublicSarvamWebhookRoute
@@ -888,6 +978,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -914,6 +1018,20 @@ declare module '@tanstack/react-router' {
       path: '/activity-timeline'
       fullPath: '/activity-timeline'
       preLoaderRoute: typeof AuthenticatedAppActivityTimelineRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/agent-builder': {
+      id: '/_authenticated/_app/agent-builder'
+      path: '/agent-builder'
+      fullPath: '/agent-builder'
+      preLoaderRoute: typeof AuthenticatedAppAgentBuilderRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/billing': {
+      id: '/_authenticated/_app/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AuthenticatedAppBillingRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/call-analytics': {
@@ -963,6 +1081,13 @@ declare module '@tanstack/react-router' {
       path: '/contacts'
       fullPath: '/contacts'
       preLoaderRoute: typeof AuthenticatedAppContactsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/credit-usage': {
+      id: '/_authenticated/_app/credit-usage'
+      path: '/credit-usage'
+      fullPath: '/credit-usage'
+      preLoaderRoute: typeof AuthenticatedAppCreditUsageRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/custom-reports': {
@@ -1182,6 +1307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppVoiceAgentsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/voices': {
+      id: '/_authenticated/_app/voices'
+      path: '/voices'
+      fullPath: '/voices'
+      preLoaderRoute: typeof AuthenticatedAppVoicesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/_app/whatsapp': {
       id: '/_authenticated/_app/whatsapp'
       path: '/whatsapp'
@@ -1208,6 +1340,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/cron-sync'
       fullPath: '/api/public/cron-sync'
       preLoaderRoute: typeof ApiPublicCronSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/razorpay-webhook': {
+      id: '/api/public/razorpay-webhook'
+      path: '/api/public/razorpay-webhook'
+      fullPath: '/api/public/razorpay-webhook'
+      preLoaderRoute: typeof ApiPublicRazorpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/sarvam-call-webhook': {
@@ -1334,6 +1473,8 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppActivityTimelineRoute: typeof AuthenticatedAppActivityTimelineRoute
+  AuthenticatedAppAgentBuilderRoute: typeof AuthenticatedAppAgentBuilderRoute
+  AuthenticatedAppBillingRoute: typeof AuthenticatedAppBillingRoute
   AuthenticatedAppCallAnalyticsRoute: typeof AuthenticatedAppCallAnalyticsRoute
   AuthenticatedAppCallHistoryRoute: typeof AuthenticatedAppCallHistoryRoute
   AuthenticatedAppCallIntelligenceRoute: typeof AuthenticatedAppCallIntelligenceRoute
@@ -1341,6 +1482,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppCampaignAnalyticsRoute: typeof AuthenticatedAppCampaignAnalyticsRoute
   AuthenticatedAppCompaniesRoute: typeof AuthenticatedAppCompaniesRoute
   AuthenticatedAppContactsRoute: typeof AuthenticatedAppContactsRoute
+  AuthenticatedAppCreditUsageRoute: typeof AuthenticatedAppCreditUsageRoute
   AuthenticatedAppCustomReportsRoute: typeof AuthenticatedAppCustomReportsRoute
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
   AuthenticatedAppDealsRoute: typeof AuthenticatedAppDealsRoute
@@ -1372,6 +1514,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppUsageRoute: typeof AuthenticatedAppUsageRoute
   AuthenticatedAppVerificationRoute: typeof AuthenticatedAppVerificationRoute
   AuthenticatedAppVoiceAgentsRoute: typeof AuthenticatedAppVoiceAgentsRoute
+  AuthenticatedAppVoicesRoute: typeof AuthenticatedAppVoicesRoute
   AuthenticatedAppWhatsappRoute: typeof AuthenticatedAppWhatsappRoute
   AuthenticatedAppWorkflowsRoute: typeof AuthenticatedAppWorkflowsRoute
   AuthenticatedAppCallCampaignsCampaignIdRoute: typeof AuthenticatedAppCallCampaignsCampaignIdRoute
@@ -1384,6 +1527,8 @@ interface AuthenticatedAppRouteChildren {
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppActivityTimelineRoute: AuthenticatedAppActivityTimelineRoute,
+  AuthenticatedAppAgentBuilderRoute: AuthenticatedAppAgentBuilderRoute,
+  AuthenticatedAppBillingRoute: AuthenticatedAppBillingRoute,
   AuthenticatedAppCallAnalyticsRoute: AuthenticatedAppCallAnalyticsRoute,
   AuthenticatedAppCallHistoryRoute: AuthenticatedAppCallHistoryRoute,
   AuthenticatedAppCallIntelligenceRoute: AuthenticatedAppCallIntelligenceRoute,
@@ -1392,6 +1537,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppCampaignAnalyticsRoute,
   AuthenticatedAppCompaniesRoute: AuthenticatedAppCompaniesRoute,
   AuthenticatedAppContactsRoute: AuthenticatedAppContactsRoute,
+  AuthenticatedAppCreditUsageRoute: AuthenticatedAppCreditUsageRoute,
   AuthenticatedAppCustomReportsRoute: AuthenticatedAppCustomReportsRoute,
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
   AuthenticatedAppDealsRoute: AuthenticatedAppDealsRoute,
@@ -1423,6 +1569,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppUsageRoute: AuthenticatedAppUsageRoute,
   AuthenticatedAppVerificationRoute: AuthenticatedAppVerificationRoute,
   AuthenticatedAppVoiceAgentsRoute: AuthenticatedAppVoiceAgentsRoute,
+  AuthenticatedAppVoicesRoute: AuthenticatedAppVoicesRoute,
   AuthenticatedAppWhatsappRoute: AuthenticatedAppWhatsappRoute,
   AuthenticatedAppWorkflowsRoute: AuthenticatedAppWorkflowsRoute,
   AuthenticatedAppCallCampaignsCampaignIdRoute:
@@ -1482,8 +1629,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  DocsRoute: DocsRoute,
+  PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicCronSyncRoute: ApiPublicCronSyncRoute,
+  ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicSarvamCallWebhookRoute: ApiPublicSarvamCallWebhookRoute,
   ApiPublicSarvamCampaignWebhookRoute: ApiPublicSarvamCampaignWebhookRoute,
   ApiPublicSarvamWebhookRoute: ApiPublicSarvamWebhookRoute,

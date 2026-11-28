@@ -33,6 +33,8 @@ function Landing() {
         <nav className="glass flex items-center justify-between rounded-[20px] px-4 py-2.5">
           <Logo />
           <div className="flex items-center gap-2">
+            <Button variant="ghost" asChild><Link to="/pricing">Pricing</Link></Button>
+            <Button variant="ghost" asChild><Link to="/docs">Docs</Link></Button>
             <Button variant="ghost" asChild><Link to="/auth">Sign in</Link></Button>
             <Button variant="hero" asChild><Link to="/auth" search={{ mode: "signup" }}>Get started</Link></Button>
           </div>
