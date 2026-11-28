@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Loader2, Pause, Play, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +23,8 @@ import {
 } from "@/lib/voices";
 import { previewVoice } from "@/lib/voices.functions";
 
+const PAGE_SIZE = 24;
+
 /** One shared <audio> so only one preview plays at a time. */
 let currentAudio: HTMLAudioElement | null = null;
 
@@ -40,8 +42,16 @@ export function VoicePlayButton({ voice, languageCode }: { voice: Voice; languag
     try {
       setState("loading");
       if (!cache.current || !cache.current.startsWith(`${languageCode}|`)) {
-        const result = await preview({ data: { voiceId: voice.id, languageCode } });
-        cache.current = `${languageCode}|data:${result.mime};base64,${result.audioBase64}`;
+        // Previews are generated once, stored, and served as a plain file URL (fast and CDN-cached for everyone).
+        let result: Awaited<ReturnType<typeof preview>>;
+        try {
+          result = await preview({ data: { voiceId: voice.id, languageCode } });
+        } catch (firstError) {
+          // One quick retry for a dropped connection; real errors (rate limit, bad voice) are shown as they are.
+          if (!(firstError instanceof TypeError)) throw firstError;
+          result = await preview({ data: { voiceId: voice.id, languageCode } });
+        }
+        cache.current = `${languageCode}|${result.url}`;
       }
       currentAudio?.pause();
       const audio = new Audio(cache.current.slice(languageCode.length + 1));
@@ -94,10 +104,14 @@ export function VoicePicker({
   const [language, setLanguage] = useState(initialLanguage);
   const [model, setModel] = useState<"all" | Voice["model"]>("all");
   const [query, setQuery] = useState("");
-  const voices = useMemo(
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const allMatches = useMemo(
     () => filterVoices(VOICES, { gender, language, model, query }),
     [gender, language, model, query],
   );
+  // Render a page at a time so the list appears instantly even with 200+ voices.
+  const voices = allMatches.slice(0, limit);
+  useEffect(() => setLimit(PAGE_SIZE), [gender, language, model, query]);
 
   return (
     <div className="space-y-3">
@@ -143,8 +157,8 @@ export function VoicePicker({
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        {voices.length} voice{voices.length === 1 ? "" : "s"} in {languageLabel(language)}. Gender
-        is inferred from the speaker name; press Listen to confirm.
+        {allMatches.length} voice{allMatches.length === 1 ? "" : "s"} in {languageLabel(language)}.
+        Gender is inferred from the speaker name; press Listen to confirm.
       </p>
       <div className={`grid gap-2 overflow-y-auto pr-1 sm:grid-cols-2 ${maxHeightClass}`}>
         {voices.map((voice) => {
@@ -181,6 +195,18 @@ export function VoicePicker({
             </div>
           );
         })}
+        {allMatches.length > voices.length && (
+          <div className="col-span-full flex justify-center py-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setLimit((current) => current + PAGE_SIZE)}
+            >
+              Show more ({allMatches.length - voices.length} left)
+            </Button>
+          </div>
+        )}
         {!voices.length && (
           <p className="col-span-full py-8 text-center text-sm text-muted-foreground">
             No voices match these filters.

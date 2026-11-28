@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Coins, History, Receipt, Wallet } from "lucide-react";
@@ -55,6 +55,13 @@ function loadCheckoutScript(): Promise<void> {
   });
 }
 
+function friendlyPaymentError(description?: string): string {
+  if (description && /website does not match|registered website/i.test(description)) {
+    return "Razorpay blocked this payment because this website is not registered on your Razorpay account. Add the site in Razorpay Dashboard, Account & Settings, Website and app settings, then try again. No money was taken.";
+  }
+  return description ?? "Payment failed";
+}
+
 const QUICK_AMOUNTS = [100, 500, 1000, 5000, 10000];
 
 function BillingPage() {
@@ -63,6 +70,7 @@ function BillingPage() {
   const overviewFn = useServerFn(getBillingOverview);
   const orderFn = useServerFn(createCheckoutOrder);
   const confirmFn = useServerFn(confirmCheckout);
+  const navigate = useNavigate();
   const [amount, setAmount] = useState("500");
 
   const overview = useQuery({
@@ -101,6 +109,8 @@ function BillingPage() {
             razorpay_payment_id: string;
             razorpay_signature: string;
           }) => {
+            // The payment went through at this point. Confirm it, then show the receipt either way:
+            // if confirmation hiccups, the webhook still credits and the receipt page keeps checking.
             confirmFn({
               data: {
                 organizationId: org.id,
@@ -109,21 +119,24 @@ function BillingPage() {
                 razorpaySignature: response.razorpay_signature,
               },
             })
-              .then(() => resolve())
-              .catch(reject);
+              .catch(() => undefined)
+              .finally(() => {
+                void navigate({
+                  to: "/billing-success",
+                  search: { order: response.razorpay_order_id },
+                });
+                resolve();
+              });
           },
           modal: { ondismiss: () => reject(new Error("Payment cancelled")) },
         });
         checkout.on("payment.failed", (response) =>
-          reject(new Error(response.error?.description ?? "Payment failed")),
+          reject(new Error(friendlyPaymentError(response.error?.description))),
         );
         checkout.open();
       });
     },
-    onSuccess: () => {
-      toast.success("Payment received. Credits added.");
-      refresh();
-    },
+    onSuccess: () => refresh(),
     onError: (error) => {
       if (error.message !== "Payment cancelled") toast.error(error.message);
     },

@@ -36,13 +36,22 @@ export const previewVoice = createServerFn({ method: "POST" })
     if (!voice) throw new Error("Unknown voice");
     if (!voice.languages.includes(data.languageCode))
       throw new Error("That voice does not support this language");
+
+    // Already generated once? Serve the stored file: instant, free, and CDN-cached for every user.
+    const { supabaseAdmin } = await import("@/lib/supabase-admin.server");
+    const bucket = supabaseAdmin.storage.from("voice-previews");
+    const path = `${voice.model.replace(":", "-")}/${data.languageCode}/${voice.id}.mp3`;
+    const publicUrl = bucket.getPublicUrl(path).data.publicUrl;
+    const stored = await fetch(publicUrl, { method: "HEAD" }).catch(() => null);
+    if (stored?.ok) return { url: publicUrl, cached: true };
+
     if (throttled(context.userId))
       throw new Error("Too many previews. Wait a moment and try again.");
     const key =
       process.env["SARVAM_PLATFORM_API_KEY"]?.trim() || process.env["SARVAM_API_KEY"]?.trim();
     if (!key) throw new Error("Voice previews need SARVAM_PLATFORM_API_KEY on the server.");
 
-    const text = data.text || PREVIEW_TEXT[data.languageCode] || PREVIEW_TEXT["en-IN"]!;
+    const text = PREVIEW_TEXT[data.languageCode] || PREVIEW_TEXT["en-IN"]!;
     let response: Response;
     try {
       response = await fetch("https://api.sarvam.ai/text-to-speech", {
@@ -73,5 +82,15 @@ export const previewVoice = createServerFn({ method: "POST" })
           `Sarvam could not generate this preview (HTTP ${response.status})`,
       );
     }
-    return { audioBase64: body.audios[0], mime: "audio/mpeg", text };
+    const audioBase64 = body.audios[0];
+    const upload = await bucket.upload(path, Buffer.from(audioBase64, "base64"), {
+      contentType: "audio/mpeg",
+      cacheControl: "31536000",
+      upsert: true,
+    });
+    // If storage is unavailable, still play the sample (as an inline data URL) rather than failing.
+    return {
+      url: upload.error ? `data:audio/mpeg;base64,${audioBase64}` : publicUrl,
+      cached: false,
+    };
   });

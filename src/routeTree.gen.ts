@@ -20,6 +20,7 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppActivityTimelineRouteImport } from './routes/_authenticated/_app/activity-timeline'
 import { Route as AuthenticatedAppAgentBuilderRouteImport } from './routes/_authenticated/_app/agent-builder'
 import { Route as AuthenticatedAppBillingRouteImport } from './routes/_authenticated/_app/billing'
+import { Route as AuthenticatedAppBillingSuccessRouteImport } from './routes/_authenticated/_app/billing-success'
 import { Route as AuthenticatedAppCallAnalyticsRouteImport } from './routes/_authenticated/_app/call-analytics'
 import { Route as AuthenticatedAppCallHistoryRouteImport } from './routes/_authenticated/_app/call-history'
 import { Route as AuthenticatedAppCallIntelligenceRouteImport } from './routes/_authenticated/_app/call-intelligence'
@@ -138,6 +139,12 @@ const AuthenticatedAppBillingRoute = AuthenticatedAppBillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppBillingSuccessRoute =
+  AuthenticatedAppBillingSuccessRouteImport.update({
+    id: '/billing-success',
+    path: '/billing-success',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppCallAnalyticsRoute =
   AuthenticatedAppCallAnalyticsRouteImport.update({
     id: '/call-analytics',
@@ -499,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
   '/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
   '/billing': typeof AuthenticatedAppBillingRoute
+  '/billing-success': typeof AuthenticatedAppBillingSuccessRoute
   '/call-analytics': typeof AuthenticatedAppCallAnalyticsRoute
   '/call-history': typeof AuthenticatedAppCallHistoryRoute
   '/call-intelligence': typeof AuthenticatedAppCallIntelligenceRoute
@@ -572,6 +580,7 @@ export interface FileRoutesByTo {
   '/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
   '/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
   '/billing': typeof AuthenticatedAppBillingRoute
+  '/billing-success': typeof AuthenticatedAppBillingSuccessRoute
   '/call-analytics': typeof AuthenticatedAppCallAnalyticsRoute
   '/call-history': typeof AuthenticatedAppCallHistoryRoute
   '/call-intelligence': typeof AuthenticatedAppCallIntelligenceRoute
@@ -648,6 +657,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
   '/_authenticated/_app/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
   '/_authenticated/_app/billing': typeof AuthenticatedAppBillingRoute
+  '/_authenticated/_app/billing-success': typeof AuthenticatedAppBillingSuccessRoute
   '/_authenticated/_app/call-analytics': typeof AuthenticatedAppCallAnalyticsRoute
   '/_authenticated/_app/call-history': typeof AuthenticatedAppCallHistoryRoute
   '/_authenticated/_app/call-intelligence': typeof AuthenticatedAppCallIntelligenceRoute
@@ -723,6 +733,7 @@ export interface FileRouteTypes {
     | '/activity-timeline'
     | '/agent-builder'
     | '/billing'
+    | '/billing-success'
     | '/call-analytics'
     | '/call-history'
     | '/call-intelligence'
@@ -796,6 +807,7 @@ export interface FileRouteTypes {
     | '/activity-timeline'
     | '/agent-builder'
     | '/billing'
+    | '/billing-success'
     | '/call-analytics'
     | '/call-history'
     | '/call-intelligence'
@@ -871,6 +883,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/activity-timeline'
     | '/_authenticated/_app/agent-builder'
     | '/_authenticated/_app/billing'
+    | '/_authenticated/_app/billing-success'
     | '/_authenticated/_app/call-analytics'
     | '/_authenticated/_app/call-history'
     | '/_authenticated/_app/call-intelligence'
@@ -1032,6 +1045,13 @@ declare module '@tanstack/react-router' {
       path: '/billing'
       fullPath: '/billing'
       preLoaderRoute: typeof AuthenticatedAppBillingRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/billing-success': {
+      id: '/_authenticated/_app/billing-success'
+      path: '/billing-success'
+      fullPath: '/billing-success'
+      preLoaderRoute: typeof AuthenticatedAppBillingSuccessRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/call-analytics': {
@@ -1475,6 +1495,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppActivityTimelineRoute: typeof AuthenticatedAppActivityTimelineRoute
   AuthenticatedAppAgentBuilderRoute: typeof AuthenticatedAppAgentBuilderRoute
   AuthenticatedAppBillingRoute: typeof AuthenticatedAppBillingRoute
+  AuthenticatedAppBillingSuccessRoute: typeof AuthenticatedAppBillingSuccessRoute
   AuthenticatedAppCallAnalyticsRoute: typeof AuthenticatedAppCallAnalyticsRoute
   AuthenticatedAppCallHistoryRoute: typeof AuthenticatedAppCallHistoryRoute
   AuthenticatedAppCallIntelligenceRoute: typeof AuthenticatedAppCallIntelligenceRoute
@@ -1529,6 +1550,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppActivityTimelineRoute: AuthenticatedAppActivityTimelineRoute,
   AuthenticatedAppAgentBuilderRoute: AuthenticatedAppAgentBuilderRoute,
   AuthenticatedAppBillingRoute: AuthenticatedAppBillingRoute,
+  AuthenticatedAppBillingSuccessRoute: AuthenticatedAppBillingSuccessRoute,
   AuthenticatedAppCallAnalyticsRoute: AuthenticatedAppCallAnalyticsRoute,
   AuthenticatedAppCallHistoryRoute: AuthenticatedAppCallHistoryRoute,
   AuthenticatedAppCallIntelligenceRoute: AuthenticatedAppCallIntelligenceRoute,
