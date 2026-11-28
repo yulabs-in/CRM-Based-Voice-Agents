@@ -98,7 +98,7 @@ export type AgentDraft = {
   sarvamAgentId?: string | null;
 };
 
-/** Row for voice_agents. Builder agents start inactive unless linked to a real Sarvam agent, so they can never dial with another agent's script. */
+/** Row for voice_agents. Builder agents start inactive unless linked to a real voice engine agent, so they can never dial with another agent's script. */
 export function toVoiceAgentRow(draft: AgentDraft, organizationId: string) {
   const linked = Boolean(draft.sarvamAgentId?.trim());
   return {
