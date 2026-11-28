@@ -97,6 +97,9 @@ export const startSarvamCall = createServerFn({ method: "POST" })
       throw new Error(error instanceof Error ? error.message : "Sarvam is not configured");
     }
 
+    // Prepaid workspaces must have credits left (workspaces that never bought credits are not gated).
+    await (await import("@/lib/billing.server")).assertCreditsAvailable(data.organizationId);
+
     // Someone at this number asked not to be called again (phone-level DNC registry or inactive contact): never dial it.
     const { isBlocked, logBlockedAttempt } = await import("@/lib/dnc.server");
     const registryBlocked = await isBlocked(data.organizationId, phone);
