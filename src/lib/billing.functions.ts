@@ -255,5 +255,52 @@ export const confirmCheckout = createServerFn({ method: "POST" })
       data.razorpayPaymentId,
       Number(payment.amount),
     );
-    return { credited: result.credited };
+    return { credited: result.credited, orderId: data.razorpayOrderId };
+  });
+
+export type OrderReceipt = {
+  status: "created" | "paid" | "failed";
+  purpose: "topup" | "plan";
+  planId: PlanId | null;
+  amountPaise: number;
+  creditsPaise: number;
+  balancePaise: number;
+  ratePerMinPaise: number;
+  currentPlan: PlanId;
+  periodEnd: string | null;
+  paidAt: string | null;
+};
+
+/** Receipt for the success page. The page polls it, so a webhook that lands a moment after checkout still shows up. */
+export const getOrderReceipt = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    orgInput.extend({ razorpayOrderId: z.string().min(5).max(100) }).parse(input),
+  )
+  .handler(async ({ data, context }): Promise<OrderReceipt> => {
+    const client = asApp(context.supabase);
+    await requireBillingAdmin(client, data.organizationId, context.userId);
+    const { supabaseAdmin } = await import("@/lib/supabase-admin.server");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: order } = await (supabaseAdmin as any)
+      .from("payment_orders")
+      .select("purpose, plan, amount_paise, credits_paise, status, paid_at")
+      .eq("razorpay_order_id", data.razorpayOrderId)
+      .eq("organization_id", data.organizationId)
+      .maybeSingle();
+    if (!order) throw new Error("Payment not found");
+    const { loadOrgBilling } = await import("@/lib/billing.server");
+    const billing = await loadOrgBilling(data.organizationId);
+    return {
+      status: order.status,
+      purpose: order.purpose,
+      planId: order.plan ?? null,
+      amountPaise: Number(order.amount_paise),
+      creditsPaise: Number(order.credits_paise),
+      balancePaise: billing.balancePaise,
+      ratePerMinPaise: billing.ratePerMinPaise,
+      currentPlan: billing.plan,
+      periodEnd: billing.periodEnd,
+      paidAt: order.paid_at ?? null,
+    };
   });
