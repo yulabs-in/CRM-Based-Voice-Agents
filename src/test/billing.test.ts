@@ -7,7 +7,7 @@ import {
   getPlan,
   PAYG_RATE_PER_MIN_PAISE,
   PLANS,
-  SARVAM_VOICE_AGENT_PER_MIN_PAISE,
+  VOICE_ENGINE_PER_MIN_PAISE,
   topupAmountToPaise,
 } from "@/lib/pricing";
 import { verifyCheckoutSignature, verifyWebhookSignature } from "@/lib/razorpay.server";
@@ -20,7 +20,7 @@ describe("pricing", () => {
 
   it("never prices a plan below Sarvam's own per-minute cost", () => {
     for (const plan of PLANS)
-      expect(plan.ratePerMinPaise).toBeGreaterThan(SARVAM_VOICE_AGENT_PER_MIN_PAISE);
+      expect(plan.ratePerMinPaise).toBeGreaterThan(VOICE_ENGINE_PER_MIN_PAISE);
   });
 
   it("gives higher tiers a lower rate and bonus credits", () => {

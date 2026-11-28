@@ -1,30 +1,31 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PublicShell } from "@/components/app/PublicShell";
+import { PublicShell, useGoToBilling } from "@/components/app/PublicShell";
 import { PlanGrid } from "@/components/app/PlanCards";
+import { useSignedIn } from "@/hooks/use-session";
 import {
   callCostPaise,
+  ENGINE_RATES,
   formatRupees,
   PAYG_RATE_PER_MIN_PAISE,
   PLANS,
   PLATFORM_FEE_PER_MIN_PAISE,
-  SARVAM_PRICING,
-  SARVAM_VOICE_AGENT_PER_MIN_PAISE,
+  VOICE_ENGINE_PER_MIN_PAISE,
 } from "@/lib/pricing";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — Clario AI voice agents" },
+      { title: "Pricing — AI voice agents" },
       {
         name: "description",
         content:
-          "Starter, Pro and Business plans or pay as you go. Call minutes cost Sarvam's Rs 3 plus Rs 2.",
+          "Starter, Pro and Business plans or pay as you go. Call minutes start at Rs 5 with prepaid credits.",
       },
-      { property: "og:title", content: "Pricing — Clario AI voice agents" },
+      { property: "og:title", content: "Pricing — AI voice agents" },
     ],
   }),
   component: PricingPage,
@@ -33,6 +34,8 @@ export const Route = createFileRoute("/pricing")({
 function PricingPage() {
   const [minutes, setMinutes] = useState("1000");
   const count = Math.max(0, Math.floor(Number(minutes) || 0));
+  const goToBilling = useGoToBilling();
+  const signedIn = useSignedIn();
 
   return (
     <PublicShell>
@@ -45,7 +48,7 @@ function PricingPage() {
       </div>
 
       <div className="mt-10">
-        <PlanGrid />
+        <PlanGrid onChoose={(plan) => goToBilling(plan.id === "payg" ? undefined : plan.id)} />
       </div>
 
       <section className="mt-14 grid gap-6 lg:grid-cols-2" aria-labelledby="per-minute">
@@ -55,11 +58,11 @@ function PricingPage() {
           </h2>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between">
-              <dt>Sarvam Voice Agents (speech recognition, voice, language model, telephony)</dt>
-              <dd className="font-medium">{formatRupees(SARVAM_VOICE_AGENT_PER_MIN_PAISE)}</dd>
+              <dt>Voice engine (speech recognition, voice, language model, telephony)</dt>
+              <dd className="font-medium">{formatRupees(VOICE_ENGINE_PER_MIN_PAISE)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt>Clario platform fee (CRM, outcomes, compliance, payments)</dt>
+              <dt>Platform fee (CRM, outcomes, compliance, payments)</dt>
               <dd className="font-medium">{formatRupees(PLATFORM_FEE_PER_MIN_PAISE)}</dd>
             </div>
             <div className="flex justify-between border-t pt-2 text-base font-bold">
@@ -102,17 +105,16 @@ function PricingPage() {
         </div>
       </section>
 
-      <section className="mt-14" aria-labelledby="sarvam-prices">
-        <h2 id="sarvam-prices" className="text-2xl font-bold">
-          Sarvam AI price list
+      <section className="mt-14" aria-labelledby="engine-rates">
+        <h2 id="engine-rates" className="text-2xl font-bold">
+          Engine reference rates
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          What Sarvam charges for each model. Voice calls on Clario use the Voice Agents rate above;
-          the rest applies if you use Sarvam APIs directly. Source: sarvam.ai/api-pricing, checked
-          28 Nov 2026.
+          You are billed per call minute from your credits. These are the underlying rates for each
+          capability, listed for transparency (checked 28 Nov 2026).
         </p>
         <div className="mt-5 space-y-6">
-          {SARVAM_PRICING.map((group) => (
+          {ENGINE_RATES.map((group) => (
             <div key={group.group} className="overflow-x-auto rounded-2xl border bg-card">
               <table className="w-full text-sm">
                 <caption className="border-b px-4 py-3 text-left font-semibold">
@@ -154,10 +156,8 @@ function PricingPage() {
       </section>
 
       <div className="mt-12 text-center">
-        <Button variant="hero" size="lg" asChild>
-          <Link to="/auth" search={{ mode: "signup" }}>
-            Start free, top up when ready
-          </Link>
+        <Button variant="hero" size="lg" onClick={() => goToBilling()}>
+          {signedIn ? "Go to credits and plans" : "Create an account and top up"}
         </Button>
       </div>
     </PublicShell>

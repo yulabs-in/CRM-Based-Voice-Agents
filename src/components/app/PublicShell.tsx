@@ -1,23 +1,49 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/app/Logo";
+import { useSignedIn } from "@/hooks/use-session";
 
-export function PublicShell({ children }: { children: ReactNode }) {
+/** Where "buy" buttons go: straight to Billing when signed in, otherwise sign up first and come back to Billing. */
+export function useGoToBilling() {
+  const navigate = useNavigate();
+  const signedIn = useSignedIn();
+  return (plan?: "starter" | "pro" | "business") => {
+    if (signedIn) void navigate({ to: "/billing", search: plan ? { plan } : {} });
+    else void navigate({ to: "/auth", search: { mode: "signup", redirect: "/billing" } });
+  };
+}
+
+export function SiteNav() {
+  const signedIn = useSignedIn();
   return (
-    <div className="dot-canvas min-h-screen">
-      <header className="mx-auto max-w-6xl px-4 pt-5">
-        <nav className="glass flex flex-wrap items-center justify-between gap-2 rounded-[20px] px-4 py-2.5">
-          <Link to="/" aria-label="Home">
-            <Logo />
+    <nav
+      className="glass flex flex-wrap items-center justify-between gap-2 rounded-[20px] px-4 py-2.5"
+      aria-label="Main"
+    >
+      <Link to="/" aria-label="Home">
+        <Logo />
+      </Link>
+      <div className="flex flex-wrap items-center gap-1">
+        <Button variant="ghost" asChild>
+          <Link to="/pricing">Pricing</Link>
+        </Button>
+        <Button variant="ghost" asChild>
+          <Link to="/docs/$slug" params={{ slug: "introduction" }}>
+            Docs
           </Link>
-          <div className="flex flex-wrap items-center gap-1">
+        </Button>
+        {signedIn ? (
+          <>
             <Button variant="ghost" asChild>
-              <Link to="/pricing">Pricing</Link>
+              <Link to="/billing">Credits</Link>
             </Button>
-            <Button variant="ghost" asChild>
-              <Link to="/docs">Docs</Link>
+            <Button variant="hero" asChild>
+              <Link to="/dashboard">Dashboard</Link>
             </Button>
+          </>
+        ) : (
+          <>
             <Button variant="ghost" asChild>
               <Link to="/auth">Sign in</Link>
             </Button>
@@ -26,12 +52,22 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 Get started
               </Link>
             </Button>
-          </div>
-        </nav>
+          </>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+export function PublicShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="dot-canvas min-h-screen">
+      <header className="mx-auto max-w-6xl px-4 pt-5">
+        <SiteNav />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-10">{children}</main>
       <footer className="mx-auto max-w-6xl px-4 pb-10 text-center text-xs text-muted-foreground">
-        Voice calls are powered by Sarvam AI. Prices in Indian rupees. Taxes extra where applicable.
+        Prices in Indian rupees. Taxes extra where applicable.
       </footer>
     </div>
   );

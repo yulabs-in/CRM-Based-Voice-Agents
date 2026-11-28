@@ -86,7 +86,7 @@ function AgentBuilderPage() {
   const voiceOptions: Voice[] = useMemo(() => {
     if (!gender || !draft.language) return [];
     const all = filterVoices(VOICES, { gender, language: draft.language });
-    // Show V3 first (works in all 11 languages), a handful at a time.
+    // Show Classic first (works in all 11 languages), a handful at a time.
     return [...all]
       .sort((a, b) => (a.model === b.model ? 0 : a.model === "bulbul:v3" ? -1 : 1))
       .slice(0, 8);
@@ -107,7 +107,7 @@ function AgentBuilderPage() {
         "done",
         draft.sarvamAgentId?.trim()
           ? "Done! Your agent is saved and active."
-          : "Done! Your agent is saved as inactive until you link it to a Sarvam agent (open it in Voice Agents and add the Sarvam agent ID). That keeps it from dialling with another agent's script.",
+          : "Done! Your agent is saved as inactive until you link it to a voice engine agent (open it in Voice Agents and add the agent ID). That keeps it from dialling with another agent's script.",
       );
     },
     onError: (error) => toast.error(error.message),
@@ -211,7 +211,7 @@ function AgentBuilderPage() {
     setInput("");
     go(
       "sarvam",
-      "Last question: have you already created this agent in Sarvam Voice Agents? If so, paste its agent ID to activate it now. Otherwise choose Skip and link it later.",
+      "Last question: have you already created this agent in your voice engine dashboard? If so, paste its agent ID to activate it now. Otherwise choose Skip and link it later.",
     );
   }
 
@@ -330,7 +330,7 @@ function AgentBuilderPage() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{voice.speaker}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {voice.style} · {voice.model === "bulbul:v3" ? "V3" : "V4 Flash"}
+                        {voice.style} · {voice.model === "bulbul:v3" ? "Classic" : "Flash"}
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1.5">
@@ -390,9 +390,9 @@ function AgentBuilderPage() {
                   placeholder={
                     step === "name"
                       ? "e.g. Priya from Acme Insurance"
-                      : "Sarvam agent ID (optional)"
+                      : "Voice engine agent ID (optional)"
                   }
-                  aria-label={step === "name" ? "Agent name" : "Sarvam agent ID"}
+                  aria-label={step === "name" ? "Agent name" : "Voice engine agent ID"}
                 />
               )}
               <Button type="submit" variant="hero">
