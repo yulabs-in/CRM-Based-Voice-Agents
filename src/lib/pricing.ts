@@ -1,10 +1,9 @@
 // Pricing and credits maths. Money is stored as integer paise; 1 credit = Rs 1.
-// Sarvam list prices below come from https://www.sarvam.ai/api-pricing (checked 28 Nov 2026) and are shown for transparency only.
+// Underlying engine rates (INR) shown for reference; checked 28 Nov 2026.
 
-export const SARVAM_VOICE_AGENT_PER_MIN_PAISE = 300; // "from Rs 3 a minute"
-export const PLATFORM_FEE_PER_MIN_PAISE = 200; // Clario's own +Rs 2 per minute on top of Sarvam
-export const PAYG_RATE_PER_MIN_PAISE =
-  SARVAM_VOICE_AGENT_PER_MIN_PAISE + PLATFORM_FEE_PER_MIN_PAISE; // Rs 5
+export const VOICE_ENGINE_PER_MIN_PAISE = 300; // "from Rs 3 a minute"
+export const PLATFORM_FEE_PER_MIN_PAISE = 200; // Clario's own +Rs 2 per minute on top of the voice engine
+export const PAYG_RATE_PER_MIN_PAISE = VOICE_ENGINE_PER_MIN_PAISE + PLATFORM_FEE_PER_MIN_PAISE; // Rs 5
 
 export const MIN_TOPUP_RUPEES = 1;
 export const MAX_TOPUP_RUPEES = 10_000_000;
@@ -35,7 +34,7 @@ export const PLANS: Plan[] = [
     ratePerMinPaise: 500,
     features: [
       "Rs 999 of call credits included",
-      "Rs 5.00 per call minute (Sarvam Rs 3 + Rs 2)",
+      "Rs 5.00 per call minute (voice engine Rs 3 + platform Rs 2)",
       "Up to 3 voice agents",
       "Full voice catalog with previews",
       "Do-not-contact registry",
@@ -51,7 +50,7 @@ export const PLANS: Plan[] = [
     ratePerMinPaise: 450,
     features: [
       "Rs 5,499 of call credits (10% bonus)",
-      "Rs 4.50 per call minute (Sarvam Rs 3 + Rs 1.50)",
+      "Rs 4.50 per call minute (voice engine Rs 3 + platform Rs 1.50)",
       "Up to 15 voice agents",
       "Campaigns and chat-based agent builder",
       "Usage and cost analytics",
@@ -68,7 +67,7 @@ export const PLANS: Plan[] = [
     ratePerMinPaise: 400,
     features: [
       "Rs 23,999 of call credits (20% bonus)",
-      "Rs 4.00 per call minute (Sarvam Rs 3 + Rs 1)",
+      "Rs 4.00 per call minute (voice engine Rs 3 + platform Rs 1)",
       "Unlimited voice agents",
       "API and MCP access",
       "Roles, hierarchy and compliance log export",
@@ -84,7 +83,7 @@ export const PLANS: Plan[] = [
     ratePerMinPaise: PAYG_RATE_PER_MIN_PAISE,
     features: [
       "Top up from Rs 1, no upper limit in the app",
-      "Rs 5.00 per call minute (Sarvam Rs 3 + Rs 2)",
+      "Rs 5.00 per call minute (voice engine Rs 3 + platform Rs 2)",
       "Credits never expire",
       "All core features",
     ],
@@ -95,7 +94,7 @@ export function getPlan(id: string | null | undefined): Plan {
   return PLANS.find((plan) => plan.id === id) ?? PLANS.find((plan) => plan.id === "payg")!;
 }
 
-/** Each started minute is billed in full (matches how Sarvam bills a connected call). */
+/** Each started minute is billed in full (matches how the voice engine bills a connected call). */
 export function billableMinutes(durationSeconds: number): number {
   if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 0;
   return Math.ceil(durationSeconds / 60);
@@ -123,36 +122,36 @@ export function topupAmountToPaise(rupees: number): number {
   return rupeesToPaise(rupees);
 }
 
-/** Sarvam list prices (INR). Volume-tier columns are Sarvam's own plans, not Clario's. */
-export type SarvamPriceRow = { item: string; unit: string; prices: string[]; note?: string };
-export type SarvamPriceGroup = { group: string; columns: string[]; rows: SarvamPriceRow[] };
+/** Engine reference rates (INR). Volume-tier columns are the engine's own volume levels. */
+export type EngineRateRow = { item: string; unit: string; prices: string[]; note?: string };
+export type EngineRateGroup = { group: string; columns: string[]; rows: EngineRateRow[] };
 
 const TIERS = ["Pay as you go", "Pro", "Growth", "Business"];
 
-export const SARVAM_PRICING: SarvamPriceGroup[] = [
+export const ENGINE_RATES: EngineRateGroup[] = [
   {
-    group: "Voice Agents (what Clario bills per call minute)",
-    columns: ["Sarvam price"],
+    group: "Voice agent calls (what Clario bills per call minute)",
+    columns: ["Voice engine rate"],
     rows: [
       {
         item: "Voice agent call",
         unit: "per minute",
         prices: ["from Rs 3.00"],
-        note: "Clario adds Rs 2.00 per minute on pay as you go (Rs 5.00 total)",
+        note: "Platform fee of Rs 2.00 per minute is added on pay as you go (Rs 5.00 total)",
       },
     ],
   },
   {
-    group: "Text to Speech (Bulbul)",
+    group: "Text to speech (voices)",
     columns: TIERS,
     rows: [
       {
-        item: "Bulbul V4 Flash (real-time, streaming)",
+        item: "Flash voices (real-time, streaming)",
         unit: "per 1,000 characters",
         prices: ["Rs 2.00", "Rs 1.85", "Rs 1.70", "Rs 1.60"],
       },
       {
-        item: "Bulbul V3 (real-time, streaming)",
+        item: "Classic voices (real-time, streaming)",
         unit: "per 1,000 characters",
         prices: ["Rs 3.00", "Rs 2.85", "Rs 2.70", "Rs 2.60"],
       },
@@ -164,7 +163,7 @@ export const SARVAM_PRICING: SarvamPriceGroup[] = [
     ],
   },
   {
-    group: "Speech to Text (Saaras)",
+    group: "Speech to text",
     columns: TIERS,
     rows: [
       {
@@ -210,15 +209,27 @@ export const SARVAM_PRICING: SarvamPriceGroup[] = [
     columns: ["Input", "Cached input", "Output"],
     rows: [
       {
-        item: "Sarvam 105B (introductory)",
+        item: "Conversation model 105B (introductory)",
         unit: "per 1M tokens",
         prices: ["Rs 10.00", "Rs 0.25", "Rs 25.00"],
       },
-      { item: "Gemma 4", unit: "per 1M tokens", prices: ["Rs 35.00", "Rs 10.00", "Rs 90.00"] },
-      { item: "GLM 5.3", unit: "per 1M tokens", prices: ["Rs 126.00", "Rs 20.00", "Rs 390.00"] },
-      { item: "GLM 5.3 Flash", unit: "per 1M tokens", prices: ["Rs 13.50", "Rs 2.50", "Rs 45.00"] },
       {
-        item: "DeepSeek V4.1 Flash 1017",
+        item: "Open model, small",
+        unit: "per 1M tokens",
+        prices: ["Rs 35.00", "Rs 10.00", "Rs 90.00"],
+      },
+      {
+        item: "Open model, large",
+        unit: "per 1M tokens",
+        prices: ["Rs 126.00", "Rs 20.00", "Rs 390.00"],
+      },
+      {
+        item: "Open model, large (fast)",
+        unit: "per 1M tokens",
+        prices: ["Rs 13.50", "Rs 2.50", "Rs 45.00"],
+      },
+      {
+        item: "Open model, fast reasoning",
         unit: "per 1M tokens",
         prices: ["Rs 25.00", "Rs 0.50", "Rs 105.00"],
       },

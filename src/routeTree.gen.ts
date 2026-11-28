@@ -17,6 +17,8 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
+import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as AuthenticatedAppActivityTimelineRouteImport } from './routes/_authenticated/_app/activity-timeline'
 import { Route as AuthenticatedAppAgentBuilderRouteImport } from './routes/_authenticated/_app/agent-builder'
 import { Route as AuthenticatedAppBillingRouteImport } from './routes/_authenticated/_app/billing'
@@ -121,6 +123,16 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsSlugRoute = DocsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => DocsRoute,
 } as any)
 const AuthenticatedAppActivityTimelineRoute =
   AuthenticatedAppActivityTimelineRouteImport.update({
@@ -499,10 +511,12 @@ const ApiV1ContactsIdRoute = ApiV1ContactsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/docs': typeof DocsRoute
+  '/docs': typeof DocsRouteWithChildren
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/docs/': typeof DocsIndexRoute
   '/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
   '/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
   '/billing': typeof AuthenticatedAppBillingRoute
@@ -573,10 +587,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/docs': typeof DocsRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/docs': typeof DocsIndexRoute
   '/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
   '/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
   '/billing': typeof AuthenticatedAppBillingRoute
@@ -649,11 +664,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/docs': typeof DocsRoute
+  '/docs': typeof DocsRouteWithChildren
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/docs/': typeof DocsIndexRoute
   '/_authenticated/_app/activity-timeline': typeof AuthenticatedAppActivityTimelineRoute
   '/_authenticated/_app/agent-builder': typeof AuthenticatedAppAgentBuilderRoute
   '/_authenticated/_app/billing': typeof AuthenticatedAppBillingRoute
@@ -730,6 +747,8 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/reset-password'
     | '/onboarding'
+    | '/docs/$slug'
+    | '/docs/'
     | '/activity-timeline'
     | '/agent-builder'
     | '/billing'
@@ -800,10 +819,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
-    | '/docs'
     | '/pricing'
     | '/reset-password'
     | '/onboarding'
+    | '/docs/$slug'
+    | '/docs'
     | '/activity-timeline'
     | '/agent-builder'
     | '/billing'
@@ -880,6 +900,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/_app'
     | '/_authenticated/onboarding'
+    | '/docs/$slug'
+    | '/docs/'
     | '/_authenticated/_app/activity-timeline'
     | '/_authenticated/_app/agent-builder'
     | '/_authenticated/_app/billing'
@@ -952,7 +974,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  DocsRoute: typeof DocsRoute
+  DocsRoute: typeof DocsRouteWithChildren
   PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicCronSyncRoute: typeof ApiPublicCronSyncRoute
@@ -1025,6 +1047,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding'
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/docs/': {
+      id: '/docs/'
+      path: '/'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/$slug': {
+      id: '/docs/$slug'
+      path: '/$slug'
+      fullPath: '/docs/$slug'
+      preLoaderRoute: typeof DocsSlugRouteImport
+      parentRoute: typeof DocsRoute
     }
     '/_authenticated/_app/activity-timeline': {
       id: '/_authenticated/_app/activity-timeline'
@@ -1623,6 +1659,18 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface DocsRouteChildren {
+  DocsSlugRoute: typeof DocsSlugRoute
+  DocsIndexRoute: typeof DocsIndexRoute
+}
+
+const DocsRouteChildren: DocsRouteChildren = {
+  DocsSlugRoute: DocsSlugRoute,
+  DocsIndexRoute: DocsIndexRoute,
+}
+
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
+
 interface ApiV1CallsRouteChildren {
   ApiV1CallsIdRoute: typeof ApiV1CallsIdRoute
 }
@@ -1651,7 +1699,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  DocsRoute: DocsRoute,
+  DocsRoute: DocsRouteWithChildren,
   PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicCronSyncRoute: ApiPublicCronSyncRoute,

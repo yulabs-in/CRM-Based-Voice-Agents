@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
 const features = [
   { icon: Users, title: "Contacts & leads", text: "One clean record for every customer, lead and company." },
   { icon: KanbanSquare, title: "Sales pipeline", text: "Drag deals across stages and forecast revenue." },
-  { icon: AudioLines, title: "Sarvam voice agents", text: "Run AI calling campaigns and review every transcript." },
+  { icon: AudioLines, title: "AI voice agents", text: "Run AI calling campaigns and review every transcript." },
   { icon: Workflow, title: "Automation", text: "Trigger follow-ups and tasks without lifting a finger." },
   { icon: BarChart3, title: "Analytics", text: "Track conversion, calls and team performance live." },
   { icon: ShieldCheck, title: "Tenant isolation", text: "Every organisation's data is locked to its own team." },

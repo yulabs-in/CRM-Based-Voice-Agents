@@ -141,8 +141,8 @@ export function VoicePicker({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All voice packs</SelectItem>
-            <SelectItem value="bulbul:v3">Bulbul V3</SelectItem>
-            <SelectItem value="bulbul:v4-flash">Bulbul V4 Flash</SelectItem>
+            <SelectItem value="bulbul:v3">Classic voices</SelectItem>
+            <SelectItem value="bulbul:v4-flash">Flash voices</SelectItem>
           </SelectContent>
         </Select>
         <div className="relative min-w-40 flex-1">
@@ -174,7 +174,7 @@ export function VoicePicker({
                   <Badge variant="secondary" className="capitalize">
                     {voice.gender === "unspecified" ? "voice" : voice.gender}
                   </Badge>
-                  <Badge variant="outline">{voice.model === "bulbul:v3" ? "V3" : "V4 Flash"}</Badge>
+                  <Badge variant="outline">{voice.model === "bulbul:v3" ? "Classic" : "Flash"}</Badge>
                   <span className="truncate text-xs text-muted-foreground">{voice.style}</span>
                 </div>
               </div>

@@ -30,6 +30,10 @@ export const Route = createFileRoute("/_authenticated/_app/billing")({
       "Credits & Billing",
       "Top up call credits, pick a plan and pay securely with Razorpay.",
     ),
+  validateSearch: (search: Record<string, unknown>): { plan?: "starter" | "pro" | "business" } =>
+    ["starter", "pro", "business"].includes(String(search.plan))
+      ? { plan: String(search.plan) as "starter" | "pro" | "business" }
+      : {},
   component: BillingPage,
 });
 
@@ -71,6 +75,7 @@ function BillingPage() {
   const orderFn = useServerFn(createCheckoutOrder);
   const confirmFn = useServerFn(confirmCheckout);
   const navigate = useNavigate();
+  const { plan: preselected } = Route.useSearch();
   const [amount, setAmount] = useState("500");
 
   const overview = useQuery({
@@ -168,7 +173,7 @@ function BillingPage() {
         {
           label: "Rate per call minute",
           value: formatRupees(data.ratePerMinPaise),
-          hint: "Sarvam cost + platform fee",
+          hint: "Voice engine + platform fee",
         },
         ...(data.canManage
           ? [
@@ -292,13 +297,44 @@ function BillingPage() {
         )}
       </section>
 
+      {preselected && data?.canManage && data.paymentsConfigured && data.plan !== preselected && (
+        <Alert>
+          <AlertTitle>You chose the {getPlan(preselected).name} plan</AlertTitle>
+          <AlertDescription className="mt-2 flex flex-wrap items-center gap-3">
+            <span>
+              {formatRupees(getPlan(preselected).pricePaise)} per month, added as{" "}
+              {formatRupees(getPlan(preselected).creditsPaise)} of call credits at{" "}
+              {formatRupees(getPlan(preselected).ratePerMinPaise)} per minute.
+            </span>
+            <Button
+              variant="hero"
+              size="sm"
+              disabled={pay.isPending}
+              onClick={() => pay.mutate({ purpose: "plan", plan: preselected })}
+            >
+              {pay.isPending
+                ? "Opening payment…"
+                : `Pay ${formatRupees(getPlan(preselected).pricePaise)}`}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {data && !data.canManage && (
+        <Alert>
+          <AlertTitle>Only owners and admins can buy credits or plans</AlertTitle>
+          <AlertDescription>
+            Ask the owner of this workspace to upgrade, or switch to a workspace you own.
+          </AlertDescription>
+        </Alert>
+      )}
+
       <section className="space-y-3" aria-labelledby="plans-title">
         <h2 id="plans-title" className="text-lg font-bold">
           Plans
         </h2>
         <PlanGrid
           currentPlan={data?.plan}
-          busy={pay.isPending || !data?.paymentsConfigured || !data?.canManage}
+          busy={pay.isPending || !data || !data.paymentsConfigured || !data.canManage}
           onChoose={(plan) =>
             pay.mutate(
               plan.pricePaise

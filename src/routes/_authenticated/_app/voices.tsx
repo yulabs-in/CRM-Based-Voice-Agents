@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/_app/voices")({
   head: () =>
     pageHead(
       "Voice Library",
-      "Browse and listen to every Sarvam Bulbul voice, filtered by gender and language.",
+      "Browse and listen to every AI voice, filtered by gender and language.",
     ),
   component: VoicesPage,
 });
@@ -20,7 +20,7 @@ function VoicesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Voice Library"
-        description={`${VOICES.length} Sarvam Bulbul voices across V3 and V4 Flash. Listen before you choose.`}
+        description={`${VOICES.length} AI voices across the Classic and Flash packs. Listen before you choose.`}
       >
         <Button variant="hero" asChild>
           <Link to="/agent-builder">
