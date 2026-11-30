@@ -41,7 +41,7 @@ function Landing() {
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-4">
-        <section className="animate-rise py-16 text-center md:py-28">
+        <section className="animate-rise pt-16 pb-10 text-center md:pt-24 md:pb-14">
           <span className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-soft">
             <span className="size-1.5 rounded-full bg-success" /> AI calling, built into your CRM
           </span>
@@ -56,6 +56,18 @@ function Landing() {
               <Link to="/auth" search={{ mode: "signup" }}>Create your workspace <ArrowRight /></Link>
             </Button>
             <Button variant="outline" size="lg" asChild><Link to="/auth">Sign in</Link></Button>
+          </div>
+        </section>
+        <section className="animate-rise mx-auto mb-16 max-w-5xl md:mb-24">
+          <div className="rounded-2xl border bg-card p-2 shadow-float">
+            <video
+              className="aspect-video w-full rounded-xl bg-black object-cover"
+              src="/demo-16x9%20(1).mp4"
+              controls
+              playsInline
+              preload="metadata"
+              aria-label="Yulabs CRM product demo video"
+            />
           </div>
         </section>
         <section className="animate-rise grid gap-4 pb-24 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
