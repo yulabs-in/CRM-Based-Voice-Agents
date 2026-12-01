@@ -9,10 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageHeader } from "@/components/app/PageHeader";
-import { KpiGrid, type Kpi } from "@/components/app/charts";
 import { PlanGrid } from "@/components/app/PlanCards";
 import { useOrg } from "@/lib/org";
 import { pageHead } from "@/lib/seo";
+import { cn } from "@/lib/utils";
 import { confirmCheckout, createCheckoutOrder, getBillingOverview } from "@/lib/billing.functions";
 import {
   formatRupees,
@@ -27,7 +27,7 @@ import {
 export const Route = createFileRoute("/_authenticated/_app/billing")({
   head: () =>
     pageHead(
-      "Credits & Billing",
+      "Subscription — Yulabs",
       "Top up call credits, pick a plan and pay securely with Razorpay.",
     ),
   validateSearch: (search: Record<string, unknown>): { plan?: "starter" | "pro" | "business" } =>
@@ -77,6 +77,8 @@ function BillingPage() {
   const navigate = useNavigate();
   const { plan: preselected } = Route.useSearch();
   const [amount, setAmount] = useState("500");
+  const [surface, setSurface] = useState<"agents" | "studio" | "api">("agents");
+  const [yearly, setYearly] = useState(false);
 
   const overview = useQuery({
     queryKey: ["billing", org.id],
@@ -104,18 +106,16 @@ function BillingPage() {
           order_id: order.orderId,
           amount: order.amountPaise,
           currency: order.currency,
-          name: "Clario",
+          name: "Yulabs",
           description:
             input.purpose === "plan" ? `${getPlan(input.plan).name} plan` : "Call credits top-up",
           prefill: { email },
-          theme: { color: "#4f46e5" },
+          theme: { color: "#0a0a0a" },
           handler: (response: {
             razorpay_order_id: string;
             razorpay_payment_id: string;
             razorpay_signature: string;
           }) => {
-            // The payment went through at this point. Confirm it, then show the receipt either way:
-            // if confirmation hiccups, the webhook still credits and the receipt page keeps checking.
             confirmFn({
               data: {
                 organizationId: org.id,
@@ -153,57 +153,50 @@ function BillingPage() {
     Number.isFinite(rupees) && rupees >= MIN_TOPUP_RUPEES && rupees <= MAX_TOPUP_RUPEES;
   const rate = data?.ratePerMinPaise ?? PAYG_RATE_PER_MIN_PAISE;
   const minutesFromTopup = amountValid ? Math.floor((rupees * 100) / rate) : 0;
-
-  const kpis: Kpi[] = data
-    ? [
-        {
-          label: "Credit balance",
-          value: formatRupees(data.balancePaise),
-          hint: data.billingEnabled
-            ? "Prepaid billing is on"
-            : "Buy credits to turn on prepaid billing",
-        },
-        {
-          label: "Plan",
-          value: getPlan(data.plan).name,
-          hint: data.periodEnd
-            ? `Renews by ${new Date(data.periodEnd).toLocaleDateString("en-IN")}`
-            : "No monthly commitment",
-        },
-        {
-          label: "Rate per call minute",
-          value: formatRupees(data.ratePerMinPaise),
-          hint: "Voice engine + platform fee",
-        },
-        ...(data.canManage
-          ? [
-              {
-                label: "Spent, last 30 days",
-                value: formatRupees(data.last30Days.spentPaise),
-                hint: `${data.last30Days.minutes.toLocaleString("en-IN")} billed minutes`,
-              },
-            ]
-          : []),
-      ]
-    : [];
+  const balanceCredits = data ? Math.floor(data.balancePaise / 100) : 0;
+  const spentCredits = data ? Math.floor(data.last30Days.spentPaise / 100) : 0;
+  const totalPool = Math.max(1, balanceCredits + spentCredits);
+  const availablePct = Math.min(100, Math.round((balanceCredits / totalPool) * 100));
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Credits & Billing"
+        title="Subscription"
         description="Prepaid call credits. 1 credit = Rs 1. Each started call minute is deducted when the call ends."
       >
-        <Button variant="outline" asChild>
+        <Button variant="outline" size="sm" asChild>
           <Link to="/credit-usage">
-            <History /> Credit usage
+            <History className="size-3.5" /> Credit usage
           </Link>
         </Button>
-        <Button variant="outline" asChild>
+        <Button variant="outline" size="sm" asChild>
           <Link to="/pricing">
-            <Receipt /> Pricing
+            <Receipt className="size-3.5" /> Pricing
           </Link>
         </Button>
       </PageHeader>
+
+      <div className="flex gap-6 border-b border-black/[0.08]">
+        {(
+          [
+            ["agents", "Yulabs Agents"],
+            ["studio", "Yulabs Studio"],
+            ["api", "Yulabs API"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSurface(id)}
+            className={cn(
+              "border-b-2 pb-2.5 text-sm font-medium transition",
+              surface === id ? "border-[#0a0a0a] text-[#0a0a0a]" : "border-transparent text-[#5c5c5c] hover:text-black",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {data && !data.paymentsConfigured && (
         <Alert>
@@ -227,75 +220,99 @@ function BillingPage() {
         </Alert>
       )}
 
+      {/* Credits & current plan summary cards */}
       {overview.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading billing…</p>
+        <p className="text-sm text-[#5c5c5c]">Loading billing…</p>
       ) : overview.error ? (
         <p className="text-sm text-destructive">{overview.error.message}</p>
       ) : (
-        <KpiGrid items={kpis} />
+        data && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-black/10 bg-[#ecece8] p-5">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-medium text-[#26251e]">Credits available</span>
+                <span className="font-semibold tabular-nums text-[#0a0a0a]">
+                  {balanceCredits.toLocaleString("en-IN")} credits ({formatRupees(data.balancePaise)})
+                </span>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/10">
+                <div
+                  className="h-full rounded-full bg-[#0a0a0a] transition-all"
+                  style={{ width: `${availablePct}%` }}
+                />
+              </div>
+              <p className="mt-2 text-xs text-[#5c5c5c]">
+                {data.canManage
+                  ? `Spent last 30 days: ${formatRupees(data.last30Days.spentPaise)} (${data.last30Days.minutes.toLocaleString("en-IN")} min)`
+                  : data.billingEnabled
+                    ? "Prepaid billing is enabled"
+                    : "Pay as you go"}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-black/10 bg-[#ecece8] p-5">
+              <div>
+                <p className="text-sm font-medium text-[#0a0a0a]">
+                  You&apos;re currently on {getPlan(data.plan).name} plan
+                </p>
+                <p className="mt-1 text-xs text-[#5c5c5c]">
+                  Rate: {formatRupees(data.ratePerMinPaise)} / call minute
+                  {data.periodEnd
+                    ? ` · Renews ${new Date(data.periodEnd).toLocaleDateString("en-IN")}`
+                    : ""}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/credit-usage">Ledger</Link>
+              </Button>
+            </div>
+          </div>
+        )
       )}
 
-      <section className="rounded-2xl border bg-card p-5" aria-labelledby="topup-title">
-        <div className="flex items-center gap-2">
-          <Wallet className="size-5 text-primary" />
-          <h2 id="topup-title" className="text-lg font-bold">
-            Pay as you go top-up
-          </h2>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Add any amount from Rs {MIN_TOPUP_RUPEES}. Credits never expire.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {QUICK_AMOUNTS.map((value) => (
-            <Button
-              key={value}
+      {/* Monthly / Yearly toggle + Plan grid */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-[10px] border border-black/10 bg-[#ecece8] p-1 text-xs">
+            <button
               type="button"
-              size="sm"
-              variant={Number(amount) === value ? "default" : "outline"}
-              onClick={() => setAmount(String(value))}
+              onClick={() => setYearly(false)}
+              className={cn(
+                "rounded-[8px] px-3 py-1.5 font-medium transition",
+                !yearly ? "bg-[#f7f7f4] text-[#0a0a0a] shadow-soft" : "text-[#5c5c5c]",
+              )}
             >
-              {formatRupees(value * 100)}
-            </Button>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="topup-amount">Amount (Rs)</Label>
-            <Input
-              id="topup-amount"
-              type="number"
-              inputMode="decimal"
-              min={MIN_TOPUP_RUPEES}
-              step="1"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              className="w-44"
-            />
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setYearly(true)}
+              className={cn(
+                "rounded-[8px] px-3 py-1.5 font-medium transition",
+                yearly ? "bg-[#f7f7f4] text-[#0a0a0a] shadow-soft" : "text-[#5c5c5c]",
+              )}
+            >
+              Yearly (save 2 months)
+            </button>
           </div>
-          <Button
-            variant="hero"
-            disabled={
-              !amountValid || pay.isPending || !data?.paymentsConfigured || !data?.canManage
-            }
-            onClick={() => pay.mutate({ purpose: "topup", rupees })}
-          >
-            <Coins />{" "}
-            {pay.isPending
-              ? "Opening payment…"
-              : `Pay ${amountValid ? formatRupees(Math.round(rupees * 100)) : ""}`}
+          <Button variant="outline" size="sm" className="rounded-full" asChild>
+            <Link to="/pricing">Talk to Sales</Link>
           </Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {amountValid
-            ? `About ${minutesFromTopup.toLocaleString("en-IN")} call minutes at ${formatRupees(rate)} per minute.`
-            : `Enter an amount between Rs ${MIN_TOPUP_RUPEES} and Rs ${MAX_TOPUP_RUPEES.toLocaleString("en-IN")}.`}
-        </p>
-        {data && !data.canManage && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Only owners and admins can add credits.
-          </p>
-        )}
-      </section>
+
+        <PlanGrid
+          currentPlan={data?.plan}
+          yearly={yearly}
+          busy={pay.isPending || !data || !data.paymentsConfigured || !data.canManage}
+          onChoose={(plan) =>
+            pay.mutate(
+              plan.pricePaise
+                ? { purpose: "plan", plan: plan.id }
+                : { purpose: "topup", rupees: Math.max(MIN_TOPUP_RUPEES, rupees || 500) },
+            )
+          }
+        />
+      </div>
 
       {preselected && data?.canManage && data.paymentsConfigured && data.plan !== preselected && (
         <Alert>
@@ -307,7 +324,6 @@ function BillingPage() {
               {formatRupees(getPlan(preselected).ratePerMinPaise)} per minute.
             </span>
             <Button
-              variant="hero"
               size="sm"
               disabled={pay.isPending}
               onClick={() => pay.mutate({ purpose: "plan", plan: preselected })}
@@ -328,21 +344,62 @@ function BillingPage() {
         </Alert>
       )}
 
-      <section className="space-y-3" aria-labelledby="plans-title">
-        <h2 id="plans-title" className="text-lg font-bold">
-          Plans
-        </h2>
-        <PlanGrid
-          currentPlan={data?.plan}
-          busy={pay.isPending || !data || !data.paymentsConfigured || !data.canManage}
-          onChoose={(plan) =>
-            pay.mutate(
-              plan.pricePaise
-                ? { purpose: "plan", plan: plan.id }
-                : { purpose: "topup", rupees: Math.max(MIN_TOPUP_RUPEES, rupees || 500) },
-            )
-          }
-        />
+      {/* Pay as you go top-up */}
+      <section className="rounded-2xl border border-black/10 bg-white p-5" aria-labelledby="topup-title">
+        <div className="flex items-center gap-2">
+          <Wallet className="size-4 text-[#0a0a0a]" />
+          <h2 id="topup-title" className="text-base font-semibold text-[#0a0a0a]">
+            Pay as you go top-up
+          </h2>
+        </div>
+        <p className="mt-1 text-xs text-[#5c5c5c]">
+          Add any amount from Rs {MIN_TOPUP_RUPEES}. Credits never expire.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {QUICK_AMOUNTS.map((value) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={Number(amount) === value ? "default" : "outline"}
+              onClick={() => setAmount(String(value))}
+            >
+              {formatRupees(value * 100)}
+            </Button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="topup-amount" className="text-xs">Amount (Rs)</Label>
+            <Input
+              id="topup-amount"
+              type="number"
+              inputMode="decimal"
+              min={MIN_TOPUP_RUPEES}
+              step="1"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              className="h-9 w-44 rounded-[10px] border-black/10"
+            />
+          </div>
+          <Button
+            disabled={!amountValid || pay.isPending || !data?.paymentsConfigured || !data?.canManage}
+            onClick={() => pay.mutate({ purpose: "topup", rupees })}
+          >
+            <Coins className="size-4" />{" "}
+            {pay.isPending
+              ? "Opening payment…"
+              : `Pay ${amountValid ? formatRupees(Math.round(rupees * 100)) : ""}`}
+          </Button>
+        </div>
+        <p className="mt-2 text-xs text-[#5c5c5c]">
+          {amountValid
+            ? `About ${minutesFromTopup.toLocaleString("en-IN")} call minutes at ${formatRupees(rate)} per minute.`
+            : `Enter an amount between Rs ${MIN_TOPUP_RUPEES} and Rs ${MAX_TOPUP_RUPEES.toLocaleString("en-IN")}.`}
+        </p>
+        {data && !data.canManage && (
+          <p className="mt-2 text-xs text-[#5c5c5c]">Only owners and admins can add credits.</p>
+        )}
       </section>
     </div>
   );

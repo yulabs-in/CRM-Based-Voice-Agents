@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
 import { EntityPage } from "@/components/app/EntityPage";
 import { StatusBadge } from "@/components/app/StatusBadge";
+import { triggerPixelFireworks } from "@/components/ui/pixel-fireworks";
 import { shortDate } from "@/lib/format";
 import { asAnswers, humanize } from "@/lib/sarvam-call";
 import { supabase } from "@/lib/supabase";
@@ -66,6 +67,12 @@ function Page() {
   return (
     <EntityPage table="leads" title="Leads" singular="Lead" icon={UserPlus}
       description="People interested in your services — added and updated from what they said on your AI calls."
+      onSaved={(vals, prevRow) => {
+        const nextStatus = String(vals.status ?? "");
+        if ((nextStatus === "converted" || nextStatus === "qualified") && prevRow?.status !== nextStatus) {
+          triggerPixelFireworks(nextStatus === "converted" ? "Lead converted" : "Lead qualified");
+        }
+      }}
       select="*, last_call:calls!leads_last_call_id_fkey(answers, summary, created_at, agent_id)"
       order="updated_at"
       filter={s.contact ? { contact_id: s.contact } : undefined}

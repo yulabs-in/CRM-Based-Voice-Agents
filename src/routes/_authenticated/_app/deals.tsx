@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Handshake } from "lucide-react";
 import { EntityPage } from "@/components/app/EntityPage";
 import { StatusBadge } from "@/components/app/StatusBadge";
+import { triggerPixelFireworks } from "@/components/ui/pixel-fireworks";
 import { DEAL_STAGES, inr, shortDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/_app/deals")({
@@ -26,6 +27,11 @@ function Page() {
     <EntityPage table="deals" title="Deals" singular="Deal" icon={Handshake} description="Every opportunity and its value."
       openNew={s.new} onCloseNew={() => nav({ to: "/deals", search: {} })}
       searchKeys={["title", "stage"]}
+      onSaved={(vals, prevRow) => {
+        if (vals.stage === "won" && prevRow?.stage !== "won") {
+          triggerPixelFireworks("Deal won");
+        }
+      }}
       fields={[
         { key: "title", label: "Deal name", required: true, full: true }, { key: "value", label: "Value (₹)", type: "number" },
         { key: "stage", label: "Stage", type: "select", options: DEAL_STAGES }, { key: "probability", label: "Probability %", type: "number" },
