@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Clock, Loader2 } from "lucide-react";
+import { Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PaymentReceiptCelebration } from "@/components/ui/payment-receipt";
 import { ErrorState } from "@/components/app/ErrorState";
 import { useOrg } from "@/lib/org";
 import { pageHead } from "@/lib/seo";
@@ -59,43 +60,25 @@ function BillingSuccessPage() {
       <div className="rounded-2xl border bg-card p-8 text-center shadow-soft">
         {paid && data ? (
           <>
-            <CheckCircle2 className="mx-auto size-14 text-emerald-500" aria-hidden="true" />
-            <h1 className="mt-4 text-2xl font-bold">Payment successful</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {plan ? `${plan.name} plan activated.` : "Your credits have been added."}
-            </p>
-            <dl className="mt-6 space-y-3 text-left text-sm">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Paid</dt>
-                <dd className="font-medium tabular-nums">{formatRupees(data.amountPaise)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Credits added</dt>
-                <dd className="font-medium tabular-nums text-emerald-600">
-                  +{formatRupees(data.creditsPaise)}
-                </dd>
-              </div>
-              <div className="flex justify-between border-t pt-3 text-base">
-                <dt className="font-semibold">New balance</dt>
-                <dd className="font-bold tabular-nums">{formatRupees(data.balancePaise)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Your plan</dt>
-                <dd className="font-medium">{getPlan(data.currentPlan).name}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Rate per call minute</dt>
-                <dd className="font-medium tabular-nums">{formatRupees(data.ratePerMinPaise)}</dd>
-              </div>
-              {data.periodEnd && (
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Plan period ends</dt>
-                  <dd className="font-medium">
-                    {new Date(data.periodEnd).toLocaleDateString("en-IN")}
-                  </dd>
-                </div>
-              )}
-            </dl>
+            <PaymentReceiptCelebration
+              title="Payment successful"
+              subtitle={
+                plan ? `${plan.name} plan activated.` : "Your credits have been added to your workspace."
+              }
+              receiptNo={order.slice(-8).toUpperCase()}
+              customer={org.name}
+              dateLabel={new Date().toLocaleDateString("en-IN")}
+              itemLabel={plan ? `${plan.name} plan` : "Credits top-up"}
+              amountLabel={formatRupees(data.amountPaise)}
+              fields={[
+                { label: "Credits added", value: `+${formatRupees(data.creditsPaise)}`, accent: true },
+                { label: "New balance", value: formatRupees(data.balancePaise) },
+                { label: "Rate / min", value: formatRupees(data.ratePerMinPaise) },
+                ...(data.periodEnd
+                  ? [{ label: "Period ends", value: new Date(data.periodEnd).toLocaleDateString("en-IN") }]
+                  : []),
+              ]}
+            />
             <p className="mt-6 text-xs text-muted-foreground" role="status">
               Taking you to Credits &amp; Billing in {Math.max(seconds, 0)}s.
             </p>

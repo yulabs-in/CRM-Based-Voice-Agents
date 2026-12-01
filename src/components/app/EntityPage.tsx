@@ -69,6 +69,8 @@ export function EntityPage(props: {
   emptyHint?: string;
   /** Extra items rendered inside each row's action menu. */
   rowMenuItems?: (row: Row) => ReactNode;
+  /** Optional callback triggered after a row is created or updated. */
+  onSaved?: (vals: Record<string, unknown>, prevRow: Row | null) => void;
 }) {
   const { org, role: realRole } = useOrg();
   const role = props.readOnly ? "read_only" : realRole;
@@ -100,10 +102,12 @@ export function EntityPage(props: {
         : await supabase.from(props.table).insert(payload as never);
       if (res.error) throw res.error;
     },
-    onSuccess: () => {
+    onSuccess: (_data, vals) => {
+      const prevRow = editing;
       toast.success(`${props.singular} ${editing ? "updated" : "created"}`);
       qc.invalidateQueries({ queryKey: [props.table] }); qc.invalidateQueries({ queryKey: ["refs"] }); qc.invalidateQueries({ queryKey: ["stats"] });
       close();
+      props.onSaved?.(vals, prevRow);
     },
     onError: (e) => toast.error(e.message),
   });

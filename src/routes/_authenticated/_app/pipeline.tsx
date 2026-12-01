@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/app/PageHeader";
+import { triggerPixelFireworks } from "@/components/ui/pixel-fireworks";
 import { canWrite, useOrg } from "@/lib/org";
 import { DEAL_STAGES, inr, shortDate } from "@/lib/format";
 
@@ -50,6 +51,9 @@ function Pipeline() {
     },
     onMutate: async ({ id, stage }) => {
       qc.setQueryData<Deal[]>(["deals", org.id, "pipeline"], (d) => d?.map((x) => (x.id === id ? { ...x, stage } : x)));
+    },
+    onSuccess: (_data, vars) => {
+      if (vars.stage === "won") triggerPixelFireworks("Deal won");
     },
     onError: (e) => { toast.error(e.message); qc.invalidateQueries({ queryKey: ["deals"] }); },
     onSettled: () => { qc.invalidateQueries({ queryKey: ["deals"] }); qc.invalidateQueries({ queryKey: ["stats"] }); },

@@ -1,23 +1,35 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, Loader2, Play } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { WaveformPinPlayer } from "@/components/ui/waveform-pin-player";
 import { getCallRecordingPlaybackUrl } from "@/lib/recordings.functions";
 
-export function CallRecordingPlayer({ callId, autoLoad = false }: { callId: string; autoLoad?: boolean }) {
+export function CallRecordingPlayer({
+  callId,
+  autoLoad = false,
+  durationSeconds,
+  label = "Call recording",
+}: {
+  callId: string;
+  autoLoad?: boolean;
+  durationSeconds?: number | null;
+  label?: string;
+}) {
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const getUrl = useServerFn(getCallRecordingPlaybackUrl);
 
-  async function load() {
-    if (url || loading) return;
+  async function load(): Promise<string | null> {
+    if (url) return url;
+    if (loading) return null;
     setLoading(true);
     try {
       const result = await getUrl({ data: { callId } });
       setUrl(result.url);
+      return result.url;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open this recording");
+      return null;
     } finally {
       setLoading(false);
     }
@@ -28,18 +40,16 @@ export function CallRecordingPlayer({ callId, autoLoad = false }: { callId: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoLoad, callId]);
 
-  if (url) {
-    return (
-      <div className="flex items-center gap-2">
-        <audio controls preload="metadata" src={url} className="h-9 w-full max-w-80" />
-        <Button asChild size="icon" variant="ghost" aria-label="Download recording"><a href={url} download={`call-${callId}.wav`}><Download /></a></Button>
-      </div>
-    );
-  }
   return (
-    <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => void load()}>
-      {loading ? <Loader2 className="animate-spin" /> : <Play />}
-      Listen
-    </Button>
+    <WaveformPinPlayer
+      seedKey={callId}
+      label={label}
+      durationSeconds={durationSeconds && durationSeconds > 0 ? durationSeconds : 42}
+      src={url}
+      loading={loading}
+      onRequestLoad={load}
+      downloadUrl={url}
+      downloadFilename={`call-${callId}.wav`}
+    />
   );
 }

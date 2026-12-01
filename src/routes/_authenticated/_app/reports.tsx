@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet, Volume2, VolumeX } from "lucide-react";
+import { playReadyCue, unlockReadyCue } from "@/lib/ready-sound";
 import { PageHeader } from "@/components/app/PageHeader";
 import { BarBox, ChartCard, EmptyChart, KpiGrid, PieBox, TrendBox } from "@/components/app/charts";
 import { EVERYONE, TeamFilter, useTeamScope } from "@/components/app/TeamFilter";
@@ -42,6 +43,15 @@ function ReportsPage() {
   const nav = Route.useNavigate();
   const [range, setRange] = useState<Range>("30d");
   const [team, setTeam] = useState(EVERYONE);
+  const [exportState, setExportState] = useState<"idle" | "busy" | "ready">("idle");
+  const [exportedFile, setExportedFile] = useState<string>("");
+  const [cueEnabled, setCueEnabled] = useState(true);
+  const readyCardRef = useRef<HTMLDivElement>(null);
+  const exportTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (exportTimerRef.current) window.clearTimeout(exportTimerRef.current);
+  }, []);
   const orders = useSalesOrders();
   const payments = usePayments();
   const kyc = useKyc();
@@ -129,20 +139,55 @@ function ReportsPage() {
     return leaderboard(memberList, scopedOrders, scopedPayments).filter((m) => inScope(m.user_id));
   }, [orders.data, payments.data, memberList, inScope, since?.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function exportTab() {
-    if (tab === "sales" && sales) downloadCsv("sales-report.csv", sales.booked.map((o) => ({
-      order: o.order_number, created: o.created_at.slice(0, 10), status: o.status, product: labelOf(PRODUCT_TYPES, o.product_type), insurer: o.insurer ?? "",
-      premium: o.premium_amount, paid: o.amount_paid, source: o.source, owner: memberList.find((m) => m.user_id === o.owner_id)?.name ?? "Unassigned",
-    })));
-    if (tab === "payments" && sales) downloadCsv("payments-report.csv", sales.scopedPayments.filter((p) => inRange(p.paid_on)).map((p) => ({
-      paid_on: p.paid_on, order: sales.scoped.find((o) => o.id === p.sales_order_id)?.order_number ?? "", amount: p.amount, mode: p.mode, status: p.status, reference: p.reference ?? "",
-    })));
-    if (tab === "calls" && callView) downloadCsv("calls-report.csv", callView.agents.map((a) => ({ agent: a.name, calls: a.calls, connected: a.connected, connect_rate: `${a.rate}%`, avg_talk_seconds: a.avgDuration, positive: a.positive })));
-    if (tab === "kyc" && kycView) downloadCsv("kyc-report.csv", kycView.byStatus.map((r) => ({ status: r.name, records: r.value })));
-    if (tab === "team") downloadCsv("team-report.csv", board.map((m) => ({
+  function runCsvDownload() {
+    if (tab === "sales" && sales) {
+      downloadCsv("sales-report.csv", sales.booked.map((o) => ({
+        order: o.order_number, created: o.created_at.slice(0, 10), status: o.status, product: labelOf(PRODUCT_TYPES, o.product_type), insurer: o.insurer ?? "",
+        premium: o.premium_amount, paid: o.amount_paid, source: o.source, owner: memberList.find((m) => m.user_id === o.owner_id)?.name ?? "Unassigned",
+      })));
+      return "sales-report.csv";
+    }
+    if (tab === "payments" && sales) {
+      downloadCsv("payments-report.csv", sales.scopedPayments.filter((p) => inRange(p.paid_on)).map((p) => ({
+        paid_on: p.paid_on, order: sales.scoped.find((o) => o.id === p.sales_order_id)?.order_number ?? "", amount: p.amount, mode: p.mode, status: p.status, reference: p.reference ?? "",
+      })));
+      return "payments-report.csv";
+    }
+    if (tab === "calls" && callView) {
+      downloadCsv("calls-report.csv", callView.agents.map((a) => ({ agent: a.name, calls: a.calls, connected: a.connected, connect_rate: `${a.rate}%`, avg_talk_seconds: a.avgDuration, positive: a.positive })));
+      return "calls-report.csv";
+    }
+    if (tab === "kyc" && kycView) {
+      downloadCsv("kyc-report.csv", kycView.byStatus.map((r) => ({ status: r.name, records: r.value })));
+      return "kyc-report.csv";
+    }
+    downloadCsv("team-report.csv", board.map((m) => ({
       person: m.name, role: ROLE_LABELS[m.role], level: m.depth, orders: m.own.orders, issued: m.own.issued, premium: m.own.premium, collected: m.own.collected,
       team_size: m.team.size, team_orders: m.team.orders, team_premium: m.team.premium, team_collected: m.team.collected,
     })));
+    return "team-report.csv";
+  }
+
+  function exportTab() {
+    if (exportState === "busy") return;
+    if (cueEnabled) unlockReadyCue();
+    setExportState("busy");
+    if (exportTimerRef.current) window.clearTimeout(exportTimerRef.current);
+    exportTimerRef.current = window.setTimeout(() => {
+      const fileName = runCsvDownload();
+      setExportedFile(fileName);
+      setExportState("ready");
+      if (cueEnabled) playReadyCue("normal");
+      window.requestAnimationFrame(() => {
+        readyCardRef.current?.animate?.(
+          [
+            { boxShadow: "0 0 0 0 rgba(10,10,10,0.28)" },
+            { boxShadow: "0 0 0 10px rgba(10,10,10,0)" },
+          ],
+          { duration: 500, easing: "ease-out" },
+        );
+      });
+    }, 1200);
   }
 
   const loading = <Skeleton className="h-60 rounded-2xl" />;
@@ -155,8 +200,65 @@ function ReportsPage() {
           <SelectTrigger className="w-40 rounded-xl bg-card" aria-label="Date range"><SelectValue /></SelectTrigger>
           <SelectContent>{RANGES.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}<SelectItem value={ALL_TIME}>All time</SelectItem></SelectContent>
         </Select>
-        <Button variant="outline" className="bg-card" onClick={exportTab}><Download /> Export {TAB_LABEL[tab].toLowerCase()}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={cueEnabled}
+          onClick={() => {
+            const next = !cueEnabled;
+            setCueEnabled(next);
+            if (next) unlockReadyCue();
+          }}
+          className="bg-card"
+        >
+          {cueEnabled ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
+          {cueEnabled ? "Ready sound on" : "Sound off"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="bg-card"
+          aria-busy={exportState === "busy"}
+          disabled={exportState === "busy"}
+          onClick={exportTab}
+        >
+          <Download /> {exportState === "busy" ? "Exporting…" : `Export ${TAB_LABEL[tab].toLowerCase()}`}
+        </Button>
       </PageHeader>
+
+      {exportState === "ready" && (
+        <div
+          ref={readyCardRef}
+          role="group"
+          aria-label="Export ready"
+          className="motion-fade-only flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)] bg-white px-4 py-3 shadow-soft"
+          style={{ animation: "fade-up 220ms cubic-bezier(.23,1,.32,1) both" }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="grid size-8 place-items-center rounded-lg bg-[#ecece8] text-[#0a0a0a]">
+              <FileSpreadsheet className="size-4" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-[#0a0a0a]">{exportedFile} is ready</p>
+              <p className="text-xs text-[#5c5c5c]" role="status" aria-live="polite">
+                {TAB_LABEL[tab]} CSV generated · just now
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              runCsvDownload();
+              if (cueEnabled) playReadyCue("subtle");
+            }}
+          >
+            Download again
+          </Button>
+        </div>
+      )}
 
       <Tabs value={tab} onValueChange={(v) => nav({ search: { tab: v } })}>
         <TabsList>{TABS.map((t) => <TabsTrigger key={t} value={t}>{TAB_LABEL[t]}</TabsTrigger>)}</TabsList>
