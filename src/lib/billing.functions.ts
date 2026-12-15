@@ -163,41 +163,20 @@ export const createCheckoutOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = asApp(context.supabase);
     await requireBillingAdmin(client, data.organizationId, context.userId);
-    const { createRazorpayOrder, razorpayKeys } = await import("@/lib/razorpay.server");
-    const { keyId } = razorpayKeys();
-
-    let amountPaise: number;
-    let creditsPaise: number;
-    let planId: string | null = null;
-    if (data.purpose === "plan") {
-      if (!data.plan) throw new Error("Choose a plan");
-      const plan = getPlan(data.plan);
-      amountPaise = plan.pricePaise;
-      creditsPaise = plan.creditsPaise;
-      planId = plan.id;
-    } else {
-      amountPaise = topupAmountToPaise(Number(data.rupees));
-      creditsPaise = amountPaise;
-    }
-
-    const order = await createRazorpayOrder({
-      amountPaise,
-      receipt: `org_${data.organizationId.slice(0, 8)}_${Date.now()}`,
-      notes: { organization_id: data.organizationId, purpose: data.purpose, plan: planId ?? "" },
-    });
-    const { supabaseAdmin } = await import("@/lib/supabase-admin.server");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabaseAdmin as any).from("payment_orders").insert({
-      organization_id: data.organizationId,
-      razorpay_order_id: order.id,
+    const { createCheckoutPaymentOrder } = await import("@/lib/billing.server");
+    const order = await createCheckoutPaymentOrder({
+      organizationId: data.organizationId,
+      userId: context.userId,
       purpose: data.purpose,
-      plan: planId,
-      amount_paise: amountPaise,
-      credits_paise: creditsPaise,
-      created_by: context.userId,
+      rupees: data.rupees,
+      plan: data.plan,
     });
-    if (error) throw new Error("Could not start the payment. Try again.");
-    return { orderId: order.id, amountPaise, currency: "INR", keyId };
+    return {
+      orderId: order.orderId,
+      amountPaise: order.amountPaise,
+      currency: order.currency,
+      keyId: order.keyId,
+    };
   });
 
 /** Called by checkout's success handler: verifies Razorpay's signature, double-checks the payment, then credits once. */
@@ -215,47 +194,13 @@ export const confirmCheckout = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = asApp(context.supabase);
     await requireBillingAdmin(client, data.organizationId, context.userId);
-    const { razorpayKeys, verifyCheckoutSignature, fetchRazorpayPayment } =
-      await import("@/lib/razorpay.server");
-    const { keySecret } = razorpayKeys();
-    if (
-      !verifyCheckoutSignature(
-        data.razorpayOrderId,
-        data.razorpayPaymentId,
-        data.razorpaySignature,
-        keySecret,
-      )
-    ) {
-      throw new Error(
-        "Payment signature could not be verified. If you were charged, contact support with your payment id.",
-      );
-    }
-    const { supabaseAdmin } = await import("@/lib/supabase-admin.server");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: order } = await (supabaseAdmin as any)
-      .from("payment_orders")
-      .select("organization_id")
-      .eq("razorpay_order_id", data.razorpayOrderId)
-      .maybeSingle();
-    if (!order || order.organization_id !== data.organizationId)
-      throw new Error("This payment does not belong to this workspace");
-
-    const payment = await fetchRazorpayPayment(data.razorpayPaymentId);
-    if (
-      payment.order_id !== data.razorpayOrderId ||
-      !["captured", "authorized"].includes(payment.status)
-    ) {
-      throw new Error(
-        "Razorpay has not confirmed this payment yet. Credits are added automatically once it clears.",
-      );
-    }
-    const { settlePaidOrder } = await import("@/lib/billing.server");
-    const result = await settlePaidOrder(
-      data.razorpayOrderId,
-      data.razorpayPaymentId,
-      Number(payment.amount),
-    );
-    return { credited: result.credited, orderId: data.razorpayOrderId };
+    const { confirmCheckoutPayment } = await import("@/lib/billing.server");
+    return confirmCheckoutPayment({
+      organizationId: data.organizationId,
+      razorpayOrderId: data.razorpayOrderId,
+      razorpayPaymentId: data.razorpayPaymentId,
+      razorpaySignature: data.razorpaySignature,
+    });
   });
 
 export type OrderReceipt = {

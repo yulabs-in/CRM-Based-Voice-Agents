@@ -66,7 +66,9 @@ import { Route as AuthenticatedAppVoicesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAppWhatsappRouteImport } from './routes/_authenticated/_app/whatsapp'
 import { Route as AuthenticatedAppWorkflowsRouteImport } from './routes/_authenticated/_app/workflows'
 import { Route as AuthenticatedInviteTokenRouteImport } from './routes/_authenticated/invite.$token'
+import { Route as ApiMobileBridgeRouteImport } from './routes/api/mobile/bridge'
 import { Route as ApiPublicCronSyncRouteImport } from './routes/api/public/cron-sync'
+import { Route as ApiPublicMobileCheckoutRouteImport } from './routes/api/public/mobile-checkout'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicSarvamCallWebhookRouteImport } from './routes/api/public/sarvam-call-webhook'
 import { Route as ApiPublicSarvamCampaignWebhookRouteImport } from './routes/api/public/sarvam-campaign-webhook'
@@ -403,9 +405,19 @@ const AuthenticatedInviteTokenRoute =
     path: '/invite/$token',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiMobileBridgeRoute = ApiMobileBridgeRouteImport.update({
+  id: '/api/mobile/bridge',
+  path: '/api/mobile/bridge',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronSyncRoute = ApiPublicCronSyncRouteImport.update({
   id: '/api/public/cron-sync',
   path: '/api/public/cron-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileCheckoutRoute = ApiPublicMobileCheckoutRouteImport.update({
+  id: '/api/public/mobile-checkout',
+  path: '/api/public/mobile-checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicRazorpayWebhookRoute =
@@ -564,7 +576,9 @@ export interface FileRoutesByFullPath {
   '/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/invite/$token': typeof AuthenticatedInviteTokenRoute
+  '/api/mobile/bridge': typeof ApiMobileBridgeRoute
   '/api/public/cron-sync': typeof ApiPublicCronSyncRoute
+  '/api/public/mobile-checkout': typeof ApiPublicMobileCheckoutRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sarvam-call-webhook': typeof ApiPublicSarvamCallWebhookRoute
   '/api/public/sarvam-campaign-webhook': typeof ApiPublicSarvamCampaignWebhookRoute
@@ -639,7 +653,9 @@ export interface FileRoutesByTo {
   '/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/invite/$token': typeof AuthenticatedInviteTokenRoute
+  '/api/mobile/bridge': typeof ApiMobileBridgeRoute
   '/api/public/cron-sync': typeof ApiPublicCronSyncRoute
+  '/api/public/mobile-checkout': typeof ApiPublicMobileCheckoutRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sarvam-call-webhook': typeof ApiPublicSarvamCallWebhookRoute
   '/api/public/sarvam-campaign-webhook': typeof ApiPublicSarvamCampaignWebhookRoute
@@ -718,7 +734,9 @@ export interface FileRoutesById {
   '/_authenticated/_app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/_authenticated/_app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/_authenticated/invite/$token': typeof AuthenticatedInviteTokenRoute
+  '/api/mobile/bridge': typeof ApiMobileBridgeRoute
   '/api/public/cron-sync': typeof ApiPublicCronSyncRoute
+  '/api/public/mobile-checkout': typeof ApiPublicMobileCheckoutRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/sarvam-call-webhook': typeof ApiPublicSarvamCallWebhookRoute
   '/api/public/sarvam-campaign-webhook': typeof ApiPublicSarvamCampaignWebhookRoute
@@ -796,7 +814,9 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/workflows'
     | '/invite/$token'
+    | '/api/mobile/bridge'
     | '/api/public/cron-sync'
+    | '/api/public/mobile-checkout'
     | '/api/public/razorpay-webhook'
     | '/api/public/sarvam-call-webhook'
     | '/api/public/sarvam-campaign-webhook'
@@ -871,7 +891,9 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/workflows'
     | '/invite/$token'
+    | '/api/mobile/bridge'
     | '/api/public/cron-sync'
+    | '/api/public/mobile-checkout'
     | '/api/public/razorpay-webhook'
     | '/api/public/sarvam-call-webhook'
     | '/api/public/sarvam-campaign-webhook'
@@ -949,7 +971,9 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/whatsapp'
     | '/_authenticated/_app/workflows'
     | '/_authenticated/invite/$token'
+    | '/api/mobile/bridge'
     | '/api/public/cron-sync'
+    | '/api/public/mobile-checkout'
     | '/api/public/razorpay-webhook'
     | '/api/public/sarvam-call-webhook'
     | '/api/public/sarvam-campaign-webhook'
@@ -977,7 +1001,9 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRouteWithChildren
   PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiMobileBridgeRoute: typeof ApiMobileBridgeRoute
   ApiPublicCronSyncRoute: typeof ApiPublicCronSyncRoute
+  ApiPublicMobileCheckoutRoute: typeof ApiPublicMobileCheckoutRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicSarvamCallWebhookRoute: typeof ApiPublicSarvamCallWebhookRoute
   ApiPublicSarvamCampaignWebhookRoute: typeof ApiPublicSarvamCampaignWebhookRoute
@@ -1391,11 +1417,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInviteTokenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/mobile/bridge': {
+      id: '/api/mobile/bridge'
+      path: '/api/mobile/bridge'
+      fullPath: '/api/mobile/bridge'
+      preLoaderRoute: typeof ApiMobileBridgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron-sync': {
       id: '/api/public/cron-sync'
       path: '/api/public/cron-sync'
       fullPath: '/api/public/cron-sync'
       preLoaderRoute: typeof ApiPublicCronSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile-checkout': {
+      id: '/api/public/mobile-checkout'
+      path: '/api/public/mobile-checkout'
+      fullPath: '/api/public/mobile-checkout'
+      preLoaderRoute: typeof ApiPublicMobileCheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/razorpay-webhook': {
@@ -1702,7 +1742,9 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRouteWithChildren,
   PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiMobileBridgeRoute: ApiMobileBridgeRoute,
   ApiPublicCronSyncRoute: ApiPublicCronSyncRoute,
+  ApiPublicMobileCheckoutRoute: ApiPublicMobileCheckoutRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicSarvamCallWebhookRoute: ApiPublicSarvamCallWebhookRoute,
   ApiPublicSarvamCampaignWebhookRoute: ApiPublicSarvamCampaignWebhookRoute,

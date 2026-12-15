@@ -1,7 +1,13 @@
 // Server-only credit ledger helpers. All writes use the service role and the idempotent apply_credit() SQL function.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin as typedAdmin } from "@/lib/supabase-admin.server";
-import { callCostPaise, getPlan, PAYG_RATE_PER_MIN_PAISE, type PlanId } from "@/lib/pricing";
+import { callCostPaise, getPlan, PAYG_RATE_PER_MIN_PAISE, topupAmountToPaise, type PlanId } from "@/lib/pricing";
+import {
+  createRazorpayOrder,
+  fetchRazorpayPayment,
+  razorpayKeys,
+  verifyCheckoutSignature,
+} from "@/lib/razorpay.server";
 
 // Billing tables are newer than the generated DB types, so use an untyped client here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -156,4 +162,91 @@ export async function chargeCallCredits(
     details: { duration_seconds: durationSeconds, rate_per_min_paise: billing.ratePerMinPaise },
   });
   return cost;
+}
+
+/** Creates a Razorpay order and records a pending payment_orders row for an org. */
+export async function createCheckoutPaymentOrder(input: {
+  organizationId: string;
+  userId: string;
+  purpose: "topup" | "plan";
+  rupees?: number;
+  plan?: "starter" | "pro" | "business";
+}): Promise<{ orderId: string; amountPaise: number; creditsPaise: number; currency: "INR"; keyId: string }> {
+  const { keyId } = razorpayKeys();
+  let amountPaise: number;
+  let creditsPaise: number;
+  let planId: string | null = null;
+  if (input.purpose === "plan") {
+    if (!input.plan) throw new Error("Choose a plan");
+    const plan = getPlan(input.plan);
+    amountPaise = plan.pricePaise;
+    creditsPaise = plan.creditsPaise;
+    planId = plan.id;
+  } else {
+    amountPaise = topupAmountToPaise(Number(input.rupees));
+    creditsPaise = amountPaise;
+  }
+
+  const order = await createRazorpayOrder({
+    amountPaise,
+    receipt: `org_${input.organizationId.slice(0, 8)}_${Date.now()}`,
+    notes: { organization_id: input.organizationId, purpose: input.purpose, plan: planId ?? "" },
+  });
+  const { error } = await supabaseAdmin.from("payment_orders").insert({
+    organization_id: input.organizationId,
+    razorpay_order_id: order.id,
+    purpose: input.purpose,
+    plan: planId,
+    amount_paise: amountPaise,
+    credits_paise: creditsPaise,
+    created_by: input.userId,
+  });
+  if (error) throw new Error("Could not start the payment. Try again.");
+  return { orderId: order.id, amountPaise, creditsPaise, currency: "INR", keyId };
+}
+
+/** Verifies Razorpay checkout signature, confirms payment state, and credits the org ledger once. */
+export async function confirmCheckoutPayment(input: {
+  organizationId?: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}): Promise<{ credited: boolean; orderId: string }> {
+  const { keySecret } = razorpayKeys();
+  if (
+    !verifyCheckoutSignature(
+      input.razorpayOrderId,
+      input.razorpayPaymentId,
+      input.razorpaySignature,
+      keySecret,
+    )
+  ) {
+    throw new Error(
+      "Payment signature could not be verified. If you were charged, contact support with your payment id.",
+    );
+  }
+  const { data: order } = await supabaseAdmin
+    .from("payment_orders")
+    .select("organization_id")
+    .eq("razorpay_order_id", input.razorpayOrderId)
+    .maybeSingle();
+  if (!order || (input.organizationId && order.organization_id !== input.organizationId)) {
+    throw new Error("This payment does not belong to this workspace");
+  }
+
+  const payment = await fetchRazorpayPayment(input.razorpayPaymentId);
+  if (
+    payment.order_id !== input.razorpayOrderId ||
+    !["captured", "authorized"].includes(payment.status)
+  ) {
+    throw new Error(
+      "Razorpay has not confirmed this payment yet. Credits are added automatically once it clears.",
+    );
+  }
+  const result = await settlePaidOrder(
+    input.razorpayOrderId,
+    input.razorpayPaymentId,
+    Number(payment.amount),
+  );
+  return { credited: result.credited, orderId: input.razorpayOrderId };
 }

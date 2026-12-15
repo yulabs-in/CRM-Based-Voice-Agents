@@ -69,6 +69,13 @@ export function SiteNav() {
           >
             Resources
           </Link>
+          <Link
+            to="/docs/$slug"
+            params={{ slug: "tutorials" }}
+            className="transition hover:text-[#0a0a0a]"
+          >
+            Tutorials
+          </Link>
           <Link to="/pricing" className="transition hover:text-[#0a0a0a]">
             Pricing
           </Link>
@@ -170,6 +177,7 @@ export function PublicFooter() {
             <p className="text-xs font-medium text-[#8a8a8a]">Resources</p>
             <ul className="space-y-1.5 text-[#26251e]">
               <li><Link to="/docs/$slug" params={{ slug: "introduction" }} className="hover:underline">Documentation</Link></li>
+              <li><Link to="/docs/$slug" params={{ slug: "tutorials" }} className="hover:underline">Video tutorials</Link></li>
               <li><Link to="/docs/$slug" params={{ slug: "api" }} className="hover:underline">REST API</Link></li>
               <li><Link to="/docs/$slug" params={{ slug: "mcp" }} className="hover:underline">MCP Server</Link></li>
             </ul>

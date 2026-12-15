@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { TutorialId } from "@/components/tutorials/tutorials";
 
 export type DocBlock =
   | { t: "h2"; id: string; text: string }
@@ -8,7 +9,9 @@ export type DocBlock =
   | { t: "note"; kind: "note" | "tip" | "warning"; title?: string; text: ReactNode }
   | { t: "code"; lang: string; code: string }
   | { t: "table"; head: string[]; rows: ReactNode[][] }
-  | { t: "steps"; items: { title: string; body: ReactNode }[] };
+  | { t: "steps"; items: { title: string; body: ReactNode }[] }
+  | { t: "video"; id: TutorialId }
+  | { t: "gallery" };
 
 export type DocPage = {
   slug: string;
@@ -29,6 +32,7 @@ export const DOC_PAGES: DocPage[] = [
     title: "Introduction",
     description: "What Yulabs Voice CRM does and how voice agents, calling, CRM, and billing fit together.",
     blocks: [
+      { t: "video", id: "overview" },
       {
         t: "p",
         text: "Yulabs combines a multi-tenant CRM with autonomous Sarvam AI voice agents. Agents place and handle calls in 11 Indian languages, capture customer answers as structured variables, and sync outcomes straight into leads, deals, tasks, and sales pipeline stages.",
@@ -89,11 +93,25 @@ export const DOC_PAGES: DocPage[] = [
     ],
   },
   {
+    slug: "tutorials",
+    group: "Get started",
+    title: "Video tutorials",
+    description: "Short animated walkthroughs of every part of Yulabs, from your first call to the API.",
+    blocks: [
+      {
+        t: "p",
+        text: "Each tutorial plays a short walkthrough of one part of the product. Click a step in the progress bar to jump to it, or press play to watch from the start.",
+      },
+      { t: "gallery" },
+    ],
+  },
+  {
     slug: "quickstart",
     group: "Get started",
     title: "Quickstart",
     description: "Set up your workspace, build an agent, import contacts, and place your first call.",
     blocks: [
+      { t: "video", id: "quickstart" },
       {
         t: "steps",
         items: [
@@ -161,6 +179,7 @@ export const DOC_PAGES: DocPage[] = [
     title: "Workspace & Navigation",
     description: "Sidebar controls, quick search (⌘K), multi-organization switching, and roles.",
     blocks: [
+      { t: "video", id: "navigation" },
       {
         t: "p",
         text: "The CRM workspace uses a collapsible navigation rail, instant keyboard command palette, and strict role-based permissions across organizations.",
@@ -203,6 +222,7 @@ export const DOC_PAGES: DocPage[] = [
     title: "Build an agent by chatting",
     description: "Turn any script or brief into a configured voice agent with interactive thinking trace, streaming replies, and launch approvals.",
     blocks: [
+      { t: "video", id: "agent-builder" },
       {
         t: "p",
         text: "Agent Builder is an edge-to-edge conversational workflow. Paste a call script, upload a document, or dictate with your microphone—the builder extracts variables, suggests the language, lets you audition voices, polishes your greeting inline, and walks through final launch approvals.",
@@ -249,6 +269,7 @@ export const DOC_PAGES: DocPage[] = [
     title: "Prompt guide",
     description: "Write spoken voice scripts that handle interruptions cleanly and collect structured answers.",
     blocks: [
+      { t: "video", id: "prompt-guide" },
       {
         t: "p",
         text: "Spoken phone calls differ from text chat. Keep sentences concise, ask one question at a time, spell out prices and dates naturally, and define explicit fallback behavior.",
@@ -302,6 +323,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "Variables and personalization",
     description: "Pass CRM contact columns into opening lines and extract structured post-call answers.",
     blocks: [
+      { t: "video", id: "variables" },
       {
         t: "p",
         text: (
@@ -344,6 +366,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "Voices",
     description: "Browse, preview, and select multilingual Indian & English voices.",
     blocks: [
+      { t: "video", id: "voices" },
       {
         t: "p",
         text: "Voice Library provides curated speakers across Classic and Flash voice packs covering 11 languages, with instant browser audio previews cached in storage.",
@@ -378,6 +401,8 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "Campaigns, live calls & recordings",
     description: "Import contacts, run compliant campaigns, monitor live calls, and review recordings with the waveform pin scrubber.",
     blocks: [
+      { t: "video", id: "campaigns" },
+      { t: "video", id: "live-calls" },
       { t: "h2", id: "test-call", text: "1. Single test calls" },
       {
         t: "p",
@@ -427,6 +452,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "Do-not-contact and consent",
     description: "Consent confirmation gates, E.164 normalization, and the append-only compliance audit log.",
     blocks: [
+      { t: "video", id: "compliance" },
       {
         t: "p",
         text: "Every outbound calling surface—Test Call, Call Campaigns, REST API /api/v1/calls, and the public lead capture widget—checks your workspace Do-Not-Contact registry before dialing.",
@@ -455,6 +481,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "Leads, Deals, Pipeline & Reports",
     description: "Turn AI call outcomes into qualified leads, Kanban deals, pixel-fireworks win celebrations, and CSV exports.",
     blocks: [
+      { t: "video", id: "pipeline" },
       { t: "h2", id: "leads-deals", text: "Leads & Contacts" },
       {
         t: "ul",
@@ -482,6 +509,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "Credits and plans",
     description: "Transparent INR prepaid billing, per-minute rates, plans, and payment receipts.",
     blocks: [
+      { t: "video", id: "credits" },
       {
         t: "p",
         text: "Yulabs bills in Indian rupees: 1 credit equals Rs 1. Only connected call minutes are charged (rounded up per started minute when the call ends). Unanswered or failed calls cost Rs 0.",
@@ -516,6 +544,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "Set up payments",
     description: "Configure Razorpay keys, webhooks, and domain allowlists for billing (admins).",
     blocks: [
+      { t: "video", id: "payments" },
       {
         t: "steps",
         items: [
@@ -567,6 +596,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "REST API & Webhooks",
     description: "Trigger consent-verified calls, manage CRM resources, and receive Sarvam webhooks.",
     blocks: [
+      { t: "video", id: "api" },
       {
         t: "p",
         text: "Admins can generate hashed organization-scoped API keys under Developers → API to read/write contacts, leads, deals, and initiate calls programmatically.",
@@ -626,6 +656,7 @@ Never quote unapproved discounts or request payment details on the call. If aske
     title: "MCP Server & Lead Widget",
     description: "Connect AI assistants via Model Context Protocol and embed the public lead callback widget.",
     blocks: [
+      { t: "video", id: "mcp" },
       {
         t: "p",
         text: "Yulabs exposes workspace-scoped CRM tools over MCP and provides an embeddable lead capture widget that triggers immediate consent-verified AI callbacks.",

@@ -23,12 +23,14 @@ import {
   ShieldCheck,
   Terminal,
   Workflow,
+  PlayCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LaptopDemoPlayer } from "@/components/app/LaptopDemoPlayer";
 import { PromoBar, PublicFooter, SiteNav } from "@/components/app/PublicShell";
 import { useSignedIn } from "@/hooks/use-session";
 import { languageLabel, PREVIEW_TEXT, VOICES } from "@/lib/voices";
+import { TutorialPlayer } from "@/components/tutorials/TutorialPlayer";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -177,47 +179,6 @@ const API_ROWS = [
   },
 ] as const;
 
-const MILESTONES = [
-  {
-    version: "v1 · Core CRM",
-    date: "Phase 01",
-    summary: "Workspace isolation, contact imports, and pipeline stages built on Supabase RLS.",
-  },
-  {
-    version: "v2 · Voice Studio",
-    date: "Phase 02",
-    summary: "Multilingual voice catalog with regional Indian languages and quick browser previews.",
-  },
-  {
-    version: "v3 · Campaigns",
-    date: "Phase 03",
-    summary: "Batch CSV/XLSX cohort calling with consent enforcement and per-call webhook verification.",
-  },
-  {
-    version: "v4 · Voice Agents",
-    date: "Current",
-    summary: "Conversational Agent Builder with structured answer capture and instant CRM sync.",
-  },
-] as const;
-
-const SAFETY_CARDS = [
-  {
-    title: "Explicit consent confirmation",
-    body: "Every outbound call path verifies user consent before dialing, preventing unapproved automated outreach.",
-    shape: "circle",
-  },
-  {
-    title: "Single-call & DNC safeguards",
-    body: "Only one active call per phone number at a time, with clear campaign controls and status tracking.",
-    shape: "polygon",
-  },
-  {
-    title: "Workspace-scoped isolation",
-    body: "Every tenant table enforces organization-level row security and isolated private recording storage.",
-    shape: "spiral",
-  },
-] as const;
-
 const IMPACT_STORIES = [
   {
     id: "studio",
@@ -248,18 +209,21 @@ const UPDATES = [
     title: "Introducing Yulabs Voice CRM: voice agents connected directly to your pipeline",
     gradient: "from-[#1d3b5c] via-[#9c5a6c] to-[#7c3d6b]",
     slug: "introduction",
+    video: "quickstart",
   },
   {
     tag: "Developer Docs",
     title: "Streaming campaign cohorts and extracting structured agent variables via webhooks",
     gradient: "from-[#354c38] via-[#697848] to-[#2e5245]",
     slug: "api",
+    video: "api",
   },
   {
     tag: "Workflows",
     title: "Connecting Yulabs CRM to MCP tools and external automations",
     gradient: "from-[#2c2a27] via-[#6e6253] to-[#b07b4f]",
     slug: "mcp",
+    video: "campaigns",
   },
 ] as const;
 
@@ -269,7 +233,6 @@ function Landing() {
   const [orbIndex, setOrbIndex] = useState(1);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [impactFilter, setImpactFilter] = useState<"studio" | "agents">("studio");
-  const [milestoneIdx, setMilestoneIdx] = useState(3);
   const [copiedApi, setCopiedApi] = useState<string | null>(null);
 
   const featuredVoices = VOICES.slice(0, 4);
@@ -402,16 +365,28 @@ function Landing() {
                         </span>
                       </div>
 
-                      <div className="relative my-6 flex items-center justify-center">
+                      <div className="relative my-6 flex flex-col items-center justify-center gap-5">
                         <div
+                          aria-hidden
                           className={cn(
-                            "flex items-center justify-center rounded-full shadow-lg transition-transform duration-300",
-                            ORB_GRADIENTS[idx % ORB_GRADIENTS.length],
-                            isCenter ? "size-32 sm:size-36" : "size-24",
-                            isPlaying && "scale-105",
+                            "flex items-center justify-center",
+                            isCenter ? "h-32 gap-2 sm:h-36" : "h-24 gap-1.5",
+                            isPlaying && "voice-bars-fast",
                           )}
                         >
-                          {isCenter ? (
+                          {[0.45, 0.75, 1, 0.75, 0.45].map((h, b) => (
+                            <span
+                              key={b}
+                              className={cn(
+                                "voice-bar rounded-full",
+                                ORB_GRADIENTS[idx % ORB_GRADIENTS.length],
+                                isCenter ? "w-3" : "w-2.5",
+                              )}
+                              style={{ height: `${h * 100}%`, animationDelay: `${b * 0.15}s` }}
+                            />
+                          ))}
+                        </div>
+                        {isCenter ? (
                             <button
                               type="button"
                               aria-label={isPlaying ? "Pause voice preview" : "Play voice preview"}
@@ -429,7 +404,6 @@ function Landing() {
                               {isPlaying ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}
                             </button>
                           ) : null}
-                        </div>
                       </div>
 
                       <div className="text-center">
@@ -460,6 +434,7 @@ function Landing() {
                 { label: "Call Campaigns", icon: PhoneCall, to: workspaceRoute("/call-campaigns") },
                 { label: "Pipeline", icon: Workflow, to: workspaceRoute("/pipeline") },
                 { label: "API Docs", icon: Terminal, to: "/docs/api" as const },
+                { label: "Watch tutorials", icon: PlayCircle, to: "/docs/tutorials" as const },
               ].map((item) => (
                 <Link
                   key={item.label}
@@ -908,160 +883,6 @@ function Landing() {
           </div>
         </section>
 
-        {/* s7: Engineering & Product Timeline */}
-        <section className="border-t border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)] py-16">
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
-            <h2 className="font-display max-w-md text-3xl font-medium tracking-tight text-[#0a0a0a] sm:text-4xl">
-              Engineering built around reliable voice conversations
-            </h2>
-            <p className="text-[15px] leading-relaxed text-[#5c5c5c]">
-              Every layer of Yulabs connects conversational voice models directly to structured database state so teams never lose context after a call ends.
-            </p>
-          </div>
-
-          <div className="mt-8 rounded-3xl border border-[color-mix(in_srgb,#0a0a0a_10%,#f7f7f4)] bg-[#ecece8] px-6 py-10">
-            <div className="flex items-center justify-between gap-4">
-              <button
-                type="button"
-                aria-label="Previous milestone"
-                onClick={() => setMilestoneIdx((i) => Math.max(0, i - 1))}
-                className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)] bg-[#f7f7f4] text-[#0a0a0a] transition hover:bg-white"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-
-              <div className="flex flex-1 items-center justify-between gap-2 px-4">
-                {MILESTONES.map((m, idx) => (
-                  <button
-                    key={m.version}
-                    type="button"
-                    onClick={() => setMilestoneIdx(idx)}
-                    className="group flex flex-1 flex-col items-center gap-2"
-                  >
-                    <span
-                      className={cn(
-                        "h-8 w-1 rounded-full transition-all",
-                        milestoneIdx === idx
-                          ? "h-12 w-1.5 bg-[#0a0a0a]"
-                          : "bg-[color-mix(in_srgb,#0a0a0a_20%,#f7f7f4)] group-hover:bg-[#5c5c5c]",
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        "text-[11px] font-medium",
-                        milestoneIdx === idx ? "text-[#0a0a0a]" : "text-[#8a8a8a]",
-                      )}
-                    >
-                      {m.version}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                aria-label="Next milestone"
-                onClick={() => setMilestoneIdx((i) => Math.min(MILESTONES.length - 1, i + 1))}
-                className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)] bg-[#f7f7f4] text-[#0a0a0a] transition hover:bg-white"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-
-            <div className="mx-auto mt-6 max-w-lg text-center">
-              <p className="text-sm font-medium text-[#0a0a0a]">{MILESTONES[milestoneIdx].summary}</p>
-              <p className="mt-1 font-mono text-[11px] text-[#8a8a8a]">
-                {MILESTONES[milestoneIdx].date}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 grid gap-5 lg:grid-cols-[0.8fr_1.1fr_1.1fr] lg:items-center">
-            <div>
-              <p className="text-sm leading-relaxed text-[#5c5c5c]">
-                Advancing from voice selection and agent scripting into campaign orchestration and CRM pipeline automation.
-              </p>
-              <Button variant="secondary" size="sm" className="mt-4 rounded-full" asChild>
-                <Link to="/docs/$slug" params={{ slug: "introduction" }}>
-                  Learn more <ChevronRight className="size-3.5" />
-                </Link>
-              </Button>
-            </div>
-            <Link
-              to="/docs/$slug"
-              params={{ slug: "introduction" }}
-              className="group overflow-hidden rounded-2xl border border-[color-mix(in_srgb,#0a0a0a_10%,#f7f7f4)] bg-[#f7f7f4]"
-            >
-              <div className="flex h-28 items-start bg-gradient-to-br from-[#233a75] via-[#a34d5f] to-[#984b86] p-3">
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-medium text-[#0a0a0a]">
-                  Architecture
-                </span>
-              </div>
-              <p className="p-4 text-xs font-medium text-[#0a0a0a] group-hover:underline">
-                Server-side voice orchestration &amp; answer extraction
-              </p>
-            </Link>
-            <Link
-              to="/docs/$slug"
-              params={{ slug: "api" }}
-              className="group overflow-hidden rounded-2xl border border-[color-mix(in_srgb,#0a0a0a_10%,#f7f7f4)] bg-[#f7f7f4]"
-            >
-              <div className="flex h-28 items-start bg-gradient-to-br from-[#275148] via-[#6b763f] to-[#2e523a] p-3">
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-medium text-[#0a0a0a]">
-                  Campaigns
-                </span>
-              </div>
-              <p className="p-4 text-xs font-medium text-[#0a0a0a] group-hover:underline">
-                Cohort streaming and signed webhook verification
-              </p>
-            </Link>
-          </div>
-        </section>
-
-        {/* s8: Safety, built in */}
-        <section className="border-t border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)] py-16">
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
-            <div>
-              <h2 className="font-display text-3xl font-medium tracking-tight text-[#0a0a0a] sm:text-4xl">
-                Safety, built in
-              </h2>
-              <div className="mt-4">
-                <Button className="rounded-full" asChild>
-                  <Link to="/docs/$slug" params={{ slug: "introduction" }}>
-                    Learn more
-                  </Link>
-                </Button>
-              </div>
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#5c5c5c]">
-              Built with multi-tenant workspace isolation, consent gating before calls, and hashed webhook token checks.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {SAFETY_CARDS.map((card) => (
-              <div
-                key={card.title}
-                className="flex flex-col justify-between rounded-2xl border border-[color-mix(in_srgb,#0a0a0a_10%,#f7f7f4)] bg-[#ecece8] p-6"
-              >
-                <div className="flex h-36 items-center justify-center">
-                  {card.shape === "circle" ? (
-                    <ShieldCheck className="size-16 stroke-[1.2] text-[#0a0a0a]" />
-                  ) : card.shape === "polygon" ? (
-                    <Layers className="size-16 stroke-[1.2] text-[#0a0a0a]" />
-                  ) : (
-                    <GitBranch className="size-16 stroke-[1.2] text-[#0a0a0a]" />
-                  )}
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-[#0a0a0a]">{card.title}</p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#5c5c5c]">{card.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* s9: Latest updates */}
         <section className="border-t border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)] py-16">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1077,23 +898,22 @@ function Landing() {
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {UPDATES.map((item) => (
-              <Link
+              <div
                 key={item.title}
-                to="/docs/$slug"
-                params={{ slug: item.slug }}
-                className="group overflow-hidden rounded-2xl border border-[color-mix(in_srgb,#0a0a0a_10%,#f7f7f4)] bg-[#f7f7f4] transition hover:bg-white"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-[color-mix(in_srgb,#0a0a0a_10%,#f7f7f4)] bg-[#f7f7f4] transition hover:bg-white"
               >
-                <div className={cn("h-40 bg-gradient-to-br p-4", item.gradient)}>
-                  <span className="inline-flex rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#0a0a0a]">
+                <div className="relative">
+                  <TutorialPlayer id={item.video} captions={false} className="mt-0 rounded-none border-0 border-b shadow-none" />
+                  <span className="pointer-events-none absolute right-4 top-4 z-10 inline-flex rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#0a0a0a] shadow-sm">
                     {item.tag}
                   </span>
                 </div>
-                <div className="p-5">
+                <Link to="/docs/$slug" params={{ slug: item.slug }} className="flex-1 p-5">
                   <p className="text-sm font-medium leading-snug text-[#0a0a0a] group-hover:underline">
                     {item.title}
                   </p>
-                </div>
-              </Link>
+                </Link>
+              </div>
             ))}
           </div>
         </section>

@@ -20,6 +20,7 @@ import {
   Sparkles,
   User,
   X,
+  PlayCircle,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,6 @@ import { RecordingAutoFetch } from "./RecordingAutoFetch";
 import { RealtimeSync } from "./RealtimeSync";
 import { PixelFireworksHost } from "@/components/ui/pixel-fireworks";
 import { NotificationBell } from "./NotificationBell";
-import { OwnerVerificationBanner } from "./OwnerVerificationBanner";
 import { BudgetBanner } from "./BudgetBanner";
 
 function SidebarGlideGroup({
@@ -251,6 +251,42 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const groups = useMemo(() => NAV.filter((g) => !g.adminOnly || isAdmin(role)), [role]);
+
+  // Workspace mode: CRM or Voice Agents. Each mode shows its own sidebar sections.
+  const voiceGroup = NAV.find((g) => g.label === "AI Voice");
+  const pathIsVoice = !!voiceGroup?.items.some((i) => i.to && (path === i.to || path.startsWith(i.to + "/")));
+  const pathIsCrm = NAV.filter((g) => g.label === "CRM" || g.label === "Sales").some((g) =>
+    g.items.some((i) => i.to && (path === i.to || path.startsWith(i.to + "/"))),
+  );
+  const [mode, setMode] = useState<"crm" | "voice">(() => {
+    try {
+      return localStorage.getItem("yulabs-mode") === "voice" ? "voice" : "crm";
+    } catch {
+      return "crm";
+    }
+  });
+  useEffect(() => {
+    if (pathIsVoice) setMode("voice");
+    else if (pathIsCrm) setMode("crm");
+  }, [pathIsVoice, pathIsCrm]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("yulabs-mode", mode);
+    } catch {
+      /* ignore */
+    }
+  }, [mode]);
+  const sidebarGroups = useMemo(
+    () =>
+      groups.filter((g) =>
+        mode === "voice" ? g.label !== "CRM" && g.label !== "Sales" : g.label !== "AI Voice",
+      ),
+    [groups, mode],
+  );
+  function switchMode(next: "crm" | "voice") {
+    setMode(next);
+    navigate({ to: next === "voice" ? "/voice-agents" : "/dashboard" });
+  }
 
   const { data: recentCalls = [] } = useQuery({
     queryKey: ["cmdk-recent-calls", org.id],
@@ -484,7 +520,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex-1 overflow-y-auto pt-1">
-              <SidebarNav groups={groups} collapsed={collapsed} filterQuery={navQuery} />
+              <SidebarNav groups={sidebarGroups} collapsed={collapsed} filterQuery={navQuery} />
             </div>
             {sidebarFooter}
           </div>
@@ -497,7 +533,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Logo />
             </SheetTitle>
             <div className="pt-3">
-              <SidebarNav groups={groups} collapsed={false} onNavigate={() => setMobile(false)} />
+              <SidebarNav groups={sidebarGroups} collapsed={false} onNavigate={() => setMobile(false)} />
             </div>
             {sidebarFooter}
           </SheetContent>
@@ -524,17 +560,32 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Menu className="size-4" />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden lg:inline-flex"
-              onClick={() => toggleCollapsed()}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+<div
+              role="tablist"
+              aria-label="Workspace mode"
+              className="flex shrink-0 items-center rounded-[10px] bg-[#ecece8] p-0.5"
             >
-              {collapsed ? <PanelLeftOpen className="size-4 text-[#5c5c5c]" /> : <PanelLeftClose className="size-4 text-[#5c5c5c]" />}
-            </Button>
+              {([
+                ["crm", "CRM"],
+                ["voice", "Voice Agents"],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === key}
+                  onClick={() => switchMode(key)}
+                  className={cn(
+                    "h-7 whitespace-nowrap rounded-[8px] px-2.5 text-[12.5px] font-medium transition",
+                    mode === key ? "bg-white text-[#0a0a0a] shadow-sm" : "text-[#5c5c5c] hover:text-[#0a0a0a]",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-            <span className="truncate text-[13px] font-medium text-[#0a0a0a]">{currentLabel}</span>
+            <span className="hidden truncate text-[13px] font-medium text-[#0a0a0a] xl:inline">{currentLabel}</span>
 
             {/* Centered 256px Search trigger */}
             <div className="flex flex-1 justify-center px-2">
@@ -555,6 +606,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Button variant="outline" size="sm" className="hidden h-8 sm:inline-flex" asChild>
                 <Link to="/docs/$slug" params={{ slug: "introduction" }}>
                   <BookOpen className="size-3.5" /> Docs
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" className="hidden h-8 lg:inline-flex" asChild>
+                <Link to="/docs/$slug" params={{ slug: "tutorials" }}>
+                  <PlayCircle className="size-3.5" /> Tutorials
                 </Link>
               </Button>
               <Button variant="outline" size="sm" className="hidden h-8 md:inline-flex" asChild>
@@ -621,7 +677,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <main className="w-full px-4 py-5 md:px-7">
             <BudgetBanner />
-            <OwnerVerificationBanner />
             {children}
             <RecordingAutoFetch />
             <RealtimeSync />
