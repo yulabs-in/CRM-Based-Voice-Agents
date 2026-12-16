@@ -3,6 +3,7 @@ import {
   Bot, Megaphone, PhoneCall, PhoneOff, Radio, FileText, Disc3, Brain, Workflow, Zap, ListChecks, Clock,
   Mail, MessageCircle, MessageSquare, History, BarChart3, LineChart, PieChart, Trophy, FileBarChart,
   Plug, UsersRound, Settings, FolderKanban, ReceiptText, Wallet, IdCard, RefreshCw, FileSpreadsheet, type LucideIcon, Code2, Globe, BadgeCheck, Coins, History as HistoryIcon, AudioLines, BookOpen, Sparkles,
+  PlayCircle,
 } from "lucide-react";
 
 export type NavItem = { label: string; icon: LucideIcon; to?: string };
@@ -68,6 +69,7 @@ export const NAV: NavGroup[] = [
       { label: "Credit Usage", icon: HistoryIcon, to: "/credit-usage" },
       { label: "Pricing", icon: Wallet, to: "/pricing" },
       { label: "Guides", icon: BookOpen, to: "/docs" },
+      { label: "Video Tutorials", icon: PlayCircle, to: "/docs/tutorials" },
     ],
   },
   {

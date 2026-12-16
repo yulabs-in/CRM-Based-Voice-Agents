@@ -13,24 +13,30 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/lib/supabase";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
+    <div className="flex min-h-screen items-center justify-center bg-[#f7f7f4] px-4 text-[#0a0a0a]">
+      <div className="flex max-w-md flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
+        <div className="flex size-20 shrink-0 items-center justify-center rounded-xl border border-black/12 bg-[#ecece8]">
+          <svg viewBox="0 0 48 48" className="size-10 text-[#0a0a0a]/75" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M18 8v8M30 8v8M14 16h20v6a10 10 0 0 1-20 0v-6zM24 32v8" />
+            <path d="M11 26l-3 3M37 26l3 3" strokeOpacity="0.45" />
+          </svg>
+        </div>
+        <div>
+          <h1 className="font-display text-xl font-semibold tracking-tight text-[#0a0a0a]">Page not found</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#5c5c5c]">
+            It might have been moved or removed. Please try refreshing the page or go back to homepage.
+          </p>
+          <div className="mt-4">
+            <Link
+              to="/"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-[#0a0a0a] px-5 text-sm font-medium text-white transition hover:bg-[#26251e]"
+            >
+              Homepage
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -41,7 +47,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    void error;
   }, [error]);
 
   return (
@@ -90,17 +96,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "AI-powered CRM with voice agents, pipelines and analytics." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Fira+Code:wght@400;500&family=EB+Garamond:wght@400;500&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -139,7 +149,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster richColors position="top-right" />
+      <Toaster position="bottom-right" />
     </QueryClientProvider>
   );
 }

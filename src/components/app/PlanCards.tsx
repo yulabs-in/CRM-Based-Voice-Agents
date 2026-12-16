@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { formatRupees, PLANS, type Plan, type PlanId } from "@/lib/pricing";
 
 export function PlanCard({
@@ -8,54 +9,92 @@ export function PlanCard({
   busy,
   onChoose,
   ctaLabel,
+  yearly,
 }: {
   plan: Plan;
   current?: boolean;
   busy?: boolean;
   onChoose?: (plan: Plan) => void;
   ctaLabel?: string;
+  yearly?: boolean;
 }) {
+  const isPopular = Boolean(plan.highlight);
+  const displayPrice =
+    plan.pricePaise > 0
+      ? yearly
+        ? Math.round((plan.pricePaise * 10) / 12)
+        : plan.pricePaise
+      : 0;
+
   return (
     <div
-      className={`flex flex-col rounded-2xl border bg-card p-5 ${plan.highlight ? "border-primary shadow-lg ring-1 ring-primary/30" : ""}`}
+      className={cn(
+        "flex flex-col rounded-xl border p-5 transition",
+        isPopular
+          ? "border-[#0a0a0a] bg-[#0a0a0a] text-white shadow-float"
+          : "border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)] bg-[#ecece8]/60 text-[#0a0a0a]",
+      )}
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold">{plan.name}</h3>
-        {plan.highlight && (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
-            Most popular
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-display text-lg font-medium">{plan.name}</h3>
+        {isPopular && (
+          <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white">
+            Recommended
           </span>
         )}
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
-      <p className="mt-4 text-3xl font-bold tracking-tight">
-        {plan.pricePaise ? formatRupees(plan.pricePaise) : "Any amount"}
-        <span className="text-sm font-normal text-muted-foreground">
-          {plan.pricePaise ? " / month" : ""}
-        </span>
+      <p className={cn("mt-1 text-[13px]", isPopular ? "text-white/75" : "text-[#5c5c5c]")}>
+        {plan.tagline}
       </p>
-      <p className="mt-1 text-sm font-medium text-primary">
-        {formatRupees(plan.ratePerMinPaise)} per call minute
-      </p>
-      <ul className="mt-4 flex-1 space-y-2 text-sm">
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-primary" /> <span>{feature}</span>
-          </li>
-        ))}
-      </ul>
+
+      <div className="mt-5">
+        <p className="font-display text-3xl font-medium tracking-tight">
+          {displayPrice ? formatRupees(displayPrice) : "Any amount"}
+          {displayPrice > 0 && (
+            <span className={cn("text-sm font-normal", isPopular ? "text-white/70" : "text-[#5c5c5c]")}>
+              {" "}
+              / mo
+            </span>
+          )}
+        </p>
+        <p className={cn("mt-1 font-mono text-xs", isPopular ? "text-white/85" : "text-[#26251e]")}>
+          {formatRupees(plan.ratePerMinPaise)} / min
+          {yearly && plan.pricePaise > 0 ? " · yearly" : ""}
+        </p>
+      </div>
+
       {onChoose && (
         <Button
-          className="mt-5"
-          variant={plan.highlight ? "hero" : "outline"}
+          className={cn(
+            "mt-5 w-full rounded-full",
+            isPopular
+              ? "bg-white text-[#0a0a0a] hover:bg-[#ecece8]"
+              : "bg-[#0a0a0a] text-white hover:bg-[#26251e]",
+          )}
           disabled={busy || current}
           onClick={() => onChoose(plan)}
         >
           {current
             ? "Current plan"
-            : (ctaLabel ?? (plan.pricePaise ? `Buy ${plan.name}` : "Top up credits"))}
+            : (ctaLabel ?? (plan.pricePaise ? `Choose ${plan.name}` : "Top up credits"))}
         </Button>
       )}
+
+      <div
+        className={cn(
+          "mt-5 border-t pt-4",
+          isPopular ? "border-white/15" : "border-[color-mix(in_srgb,#0a0a0a_12%,#f7f7f4)]",
+        )}
+      >
+        <ul className="space-y-2.5 text-[13px]">
+          {plan.features.map((feature) => (
+            <li key={feature} className="flex items-start gap-2">
+              <Check className={cn("mt-0.5 size-3.5 shrink-0", isPopular ? "text-white" : "text-[#0a0a0a]")} />
+              <span className={isPopular ? "text-white/90" : "text-[#5c5c5c]"}>{feature}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -65,11 +104,13 @@ export function PlanGrid({
   busy,
   onChoose,
   hidePayg,
+  yearly,
 }: {
   currentPlan?: PlanId;
   busy?: boolean;
   onChoose?: (plan: Plan) => void;
   hidePayg?: boolean;
+  yearly?: boolean;
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -80,6 +121,7 @@ export function PlanGrid({
           current={currentPlan === plan.id && plan.id !== "payg"}
           busy={busy}
           onChoose={onChoose}
+          yearly={yearly}
         />
       ))}
     </div>

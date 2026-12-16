@@ -4,6 +4,8 @@ import path from "node:path";
 
 export default defineConfig({
   plugins: [react()],
+  // Mobile sources extend expo/tsconfig.base, which CI does not install.
+  oxc: { tsconfig: false },
   test: {
     environment: "jsdom",
     globals: true,

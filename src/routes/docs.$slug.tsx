@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft, ArrowRight, Info, Lightbulb } from "lucide-react";
+import { TutorialPlayer } from "@/components/tutorials/TutorialPlayer";
+import { TUTORIALS, TUTORIAL_IDS } from "@/components/tutorials/tutorials";
 import { docHeadings, docNeighbours, findDoc, type DocBlock } from "@/lib/docs-content";
 
 export const Route = createFileRoute("/docs/$slug")({
@@ -121,6 +123,24 @@ function Block({ block }: { block: DocBlock }) {
           </table>
         </div>
       );
+    case "video":
+      return <TutorialPlayer id={block.id} />;
+    case "gallery":
+      return (
+        <div className="mt-2 space-y-10">
+          {TUTORIAL_IDS.map((id) => (
+            <section key={id} id={`tutorial-${id}`} className="scroll-mt-24">
+              <TutorialPlayer id={id} />
+              <p className="mt-3 text-sm leading-6 text-foreground/80">
+                {TUTORIALS[id].summary}{" "}
+                <Link to="/docs/$slug" params={{ slug: TUTORIALS[id].doc }} className="font-medium underline">
+                  Read the guide
+                </Link>
+              </p>
+            </section>
+          ))}
+        </div>
+      );
     case "steps":
       return (
         <ol className="mt-6 space-y-5 border-l pl-6">
@@ -175,6 +195,12 @@ function DocPageView() {
         <h1 className="mt-2 text-4xl font-bold tracking-tight">{page.title}</h1>
         <p className="mt-3 text-lg text-muted-foreground">{page.description}</p>
         <div className="mt-6">
+          {/* Every article gets a video: use the one written for it, else the quickstart. */}
+          {!page.blocks.some((b) => b.t === "video" || b.t === "gallery") && (
+            <TutorialPlayer
+              id={TUTORIAL_IDS.find((id) => TUTORIALS[id].doc === page.slug) ?? "quickstart"}
+            />
+          )}
           {page.blocks.map((block, index) => (
             <Block key={index} block={block} />
           ))}
