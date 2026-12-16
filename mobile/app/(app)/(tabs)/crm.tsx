@@ -1,18 +1,19 @@
-import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronRight, PhoneCall, Plus, X } from "lucide-react-native";
+import { Building2, Check, Megaphone, ChevronRight, PhoneCall, Plus } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 import { canWrite, useOrg } from "@/lib/org";
-import { DEAL_STAGES, inr, shortDate, type DealStage } from "@/lib/format";
+import { inr, shortDate } from "@/lib/format";
+import { CRM_SECTIONS, crmSingular, isCrmSection, type CrmSection } from "@/lib/crm";
 import { COLORS, FONTS, RADIUS } from "@/theme/tokens";
 import {
-  ActionButton,
   AppScreen,
   Card,
   EmptyState,
   InputField,
+  NavRow,
   SegmentedTabs,
   SkeletonBox,
   StatusBadge,
@@ -20,30 +21,33 @@ import {
 } from "@/components/ui/Primitives";
 import { AppTopNav, PageHeading } from "@/components/ui/AppTopNav";
 import { MotionPressable } from "@/components/motion/RiseIn";
-import { triggerDealWonFireworks } from "@/components/motion/PixelFireworks";
 import { PlaceCallSheet } from "@/components/ui/PlaceCallSheet";
 
-type CrmSection = "contacts" | "leads" | "pipeline" | "tasks";
-
-const SECTIONS: { key: CrmSection; label: string }[] = [
-  { key: "contacts", label: "Contacts" },
-  { key: "leads", label: "Leads" },
-  { key: "pipeline", label: "Pipeline" },
-  { key: "tasks", label: "Tasks" },
-];
+const SECTIONS = CRM_SECTIONS.map(({ key, label }) => ({ key, label }));
 
 export default function CrmScreen() {
   const { org, role } = useOrg();
   const qc = useQueryClient();
   const writable = canWrite(role);
-  const [section, setSection] = useState<CrmSection>("contacts");
+  const params = useLocalSearchParams<{ section?: string }>();
+  const [section, setSection] = useState<CrmSection>(
+    isCrmSection(params.section) ? params.section : "contacts",
+  );
+  // Links from other pages (e.g. a record's "Related" list) can open a specific tab.
+  useEffect(() => {
+    if (isCrmSection(params.section)) setSection(params.section);
+  }, [params.section]);
   const [search, setSearch] = useState("");
-  const [addOpen, setAddOpen] = useState(false);
-  const [callTarget, setCallTarget] = useState<{ phone: string; contactId?: string; name?: string } | null>(null);
+  const [callTarget, setCallTarget] = useState<{
+    phone: string;
+    contactId?: string;
+    name?: string;
+  } | null>(null);
 
-  const [f1, setF1] = useState("");
-  const [f2, setF2] = useState("");
-  const [f3, setF3] = useState("");
+  function openRecord(id: string) {
+    triggerHaptic();
+    router.push({ pathname: "/(app)/crm/[section]/[id]", params: { section, id } });
+  }
 
   const listQuery = useQuery({
     queryKey: ["mobile-crm", org.id, section],
@@ -89,23 +93,6 @@ export default function CrmScreen() {
     },
   });
 
-  const stageMutation = useMutation({
-    mutationFn: async ({ id, stage, title }: { id: string; stage: DealStage; title: string }) => {
-      const { error } = await supabase
-        .from("deals")
-        .update({ stage })
-        .eq("id", id)
-        .eq("organization_id", org.id);
-      if (error) throw error;
-      return { stage, title };
-    },
-    onSuccess: ({ stage, title }) => {
-      if (stage === "won") triggerDealWonFireworks(title);
-      void qc.invalidateQueries({ queryKey: ["mobile-crm", org.id] });
-      void qc.invalidateQueries({ queryKey: ["mobile-dashboard", org.id] });
-    },
-  });
-
   const toggleTask = useMutation({
     mutationFn: async ({ id, done }: { id: string; done: boolean }) => {
       const { error } = await supabase
@@ -118,71 +105,6 @@ export default function CrmScreen() {
     onSuccess: () => {
       triggerHaptic("success");
       void qc.invalidateQueries({ queryKey: ["mobile-crm", org.id, "tasks"] });
-    },
-  });
-
-  const leadStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase
-        .from("leads")
-        .update({ status })
-        .eq("id", id)
-        .eq("organization_id", org.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      triggerHaptic();
-      void qc.invalidateQueries({ queryKey: ["mobile-crm", org.id, "leads"] });
-    },
-  });
-
-  const addRecord = useMutation({
-    mutationFn: async () => {
-      if (section === "contacts") {
-        const [first_name, ...rest] = f1.trim().split(/\s+/);
-        const { error } = await supabase.from("contacts").insert({
-          organization_id: org.id,
-          first_name: first_name || "Contact",
-          last_name: rest.join(" ") || null,
-          phone: f2.trim() || null,
-          email: f3.trim() || null,
-          status: "active",
-        });
-        if (error) throw error;
-      } else if (section === "leads") {
-        const { error } = await supabase.from("leads").insert({
-          organization_id: org.id,
-          name: f1.trim() || "New Lead",
-          phone: f2.trim() || null,
-          source: f3.trim() || "mobile",
-          status: "new",
-        });
-        if (error) throw error;
-      } else if (section === "pipeline") {
-        const { error } = await supabase.from("deals").insert({
-          organization_id: org.id,
-          title: f1.trim() || "New Deal",
-          value: Number(f2.replace(/[^0-9.]/g, "")) || 0,
-          stage: "qualification",
-        });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("tasks").insert({
-          organization_id: org.id,
-          title: f1.trim() || "Follow up",
-          priority: "medium",
-          status: "open",
-        });
-        if (error) throw error;
-      }
-    },
-    onSuccess: () => {
-      triggerHaptic("success");
-      setF1("");
-      setF2("");
-      setF3("");
-      setAddOpen(false);
-      void qc.invalidateQueries({ queryKey: ["mobile-crm", org.id] });
     },
   });
 
@@ -209,7 +131,7 @@ export default function CrmScreen() {
             <MotionPressable
               onPress={() => {
                 triggerHaptic();
-                setAddOpen(true);
+                router.push({ pathname: "/(app)/crm/new", params: { section } });
               }}
               style={styles.headerPlusBtn}
             >
@@ -221,57 +143,37 @@ export default function CrmScreen() {
 
       <SegmentedTabs items={SECTIONS} value={section} onChange={setSection} />
 
-      <InputField
-        placeholder={`Search ${section}…`}
-        value={search}
-        onChangeText={setSearch}
-      />
+      <InputField placeholder={`Search ${section}…`} value={search} onChangeText={setSearch} />
 
       {listQuery.isLoading ? (
         <SkeletonBox height={100} />
       ) : filtered.length === 0 ? (
-        <EmptyState title={`No ${section} found`} description="Tap Add above to create a new record." />
+        <EmptyState
+          title={`No ${section} found`}
+          description={
+            writable
+              ? `Tap + to add a ${crmSingular(section)}.`
+              : "Records your team adds will show here."
+          }
+        />
       ) : section === "pipeline" ? (
-        <View style={{ gap: 14 }}>
-          {filtered.map((d) => {
-            const id = String(d.id);
-            const title = String(d.title ?? "Untitled deal");
-            return (
-              <Card key={id} style={{ gap: 12 }}>
-                <View style={styles.rowBetween}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.itemTitle}>{title}</Text>
-                    <Text style={styles.meta}>{inr(d.value)}</Text>
-                  </View>
-                  <StatusBadge value={String(d.stage ?? "qualification")} />
+        filtered.map((d) => {
+          const id = String(d.id);
+          return (
+            <MotionPressable key={id} scaleTo={0.98} onPress={() => openRecord(id)}>
+              <Card style={styles.rowCard}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.itemTitle} numberOfLines={1}>
+                    {String(d.title ?? "Untitled deal")}
+                  </Text>
+                  <Text style={styles.meta}>{inr(d.value)}</Text>
                 </View>
-                {writable ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                    {DEAL_STAGES.map((st) => {
-                      const active = d.stage === st.value;
-                      return (
-                        <Pressable
-                          key={st.value}
-                          onPress={() => stageMutation.mutate({ id, stage: st.value, title })}
-                          style={[styles.stagePill, active && styles.stagePillActive]}
-                        >
-                          <Text
-                            style={[
-                              styles.stagePillText,
-                              active && { color: COLORS.primaryForeground },
-                            ]}
-                          >
-                            {st.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                ) : null}
+                <StatusBadge value={String(d.stage ?? "qualification")} />
+                <ChevronRight size={16} color={COLORS.mutedForeground} />
               </Card>
-            );
-          })}
-        </View>
+            </MotionPressable>
+          );
+        })
       ) : (
         filtered.map((row) => {
           const id = String(row.id);
@@ -279,21 +181,27 @@ export default function CrmScreen() {
             const full = `${String(row.first_name ?? "")} ${String(row.last_name ?? "")}`.trim();
             const phone = row.phone ? String(row.phone) : "";
             return (
-              <Card key={id} style={styles.rowCard}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.itemTitle}>{full || "Contact"}</Text>
-                  <Text style={styles.meta}>{phone || String(row.email ?? "No contact info")}</Text>
-                </View>
-                <StatusBadge value={String(row.status ?? "active")} />
-                {phone ? (
-                  <Pressable
-                    onPress={() => setCallTarget({ phone, contactId: id, name: full })}
-                    style={styles.callIconBtn}
-                  >
-                    <PhoneCall size={15} color={COLORS.primaryForeground} />
-                  </Pressable>
-                ) : null}
-              </Card>
+              <MotionPressable key={id} scaleTo={0.98} onPress={() => openRecord(id)}>
+                <Card style={styles.rowCard}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.itemTitle} numberOfLines={1}>
+                      {full || "Contact"}
+                    </Text>
+                    <Text style={styles.meta}>
+                      {phone || String(row.email ?? "No contact info")}
+                    </Text>
+                  </View>
+                  <StatusBadge value={String(row.status ?? "active")} />
+                  {phone ? (
+                    <Pressable
+                      onPress={() => setCallTarget({ phone, contactId: id, name: full })}
+                      style={styles.callIconBtn}
+                    >
+                      <PhoneCall size={15} color={COLORS.primaryForeground} />
+                    </Pressable>
+                  ) : null}
+                </Card>
+              </MotionPressable>
             );
           }
 
@@ -302,64 +210,42 @@ export default function CrmScreen() {
             const name = String(row.name ?? "Lead");
             const curStatus = String(row.status ?? "new");
             return (
-              <Card key={id} style={{ gap: 10 }}>
-                <View style={styles.rowBetween}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.itemTitle}>{name}</Text>
-                    <Text style={styles.meta}>
+              <MotionPressable key={id} scaleTo={0.98} onPress={() => openRecord(id)}>
+                <Card style={styles.rowCard}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.itemTitle} numberOfLines={1}>
+                      {name}
+                    </Text>
+                    <Text style={styles.meta} numberOfLines={1}>
                       {phone || String(row.email ?? "No phone")} · {String(row.source ?? "CRM")}
                     </Text>
                   </View>
-                  <View style={styles.headerActions}>
-                    <StatusBadge value={curStatus} />
-                    {phone ? (
-                      <Pressable
-                        onPress={() => setCallTarget({ phone, name })}
-                        style={styles.callIconBtn}
-                      >
-                        <PhoneCall size={15} color={COLORS.primaryForeground} />
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </View>
-                {writable ? (
-                  <View style={styles.leadStageRow}>
-                    {(["new", "contacted", "qualified"] as const).map((st) => {
-                      const active = curStatus === st;
-                      return (
-                        <Pressable
-                          key={st}
-                          onPress={() => leadStatusMutation.mutate({ id, status: st })}
-                          style={[styles.stagePill, active && styles.stagePillActive]}
-                        >
-                          <Text
-                            style={[
-                              styles.stagePillText,
-                              { textTransform: "capitalize" },
-                              active && { color: COLORS.primaryForeground },
-                            ]}
-                          >
-                            {st}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
-              </Card>
+                  <StatusBadge value={curStatus} />
+                  {phone ? (
+                    <Pressable
+                      onPress={() => setCallTarget({ phone, name })}
+                      style={styles.callIconBtn}
+                    >
+                      <PhoneCall size={15} color={COLORS.primaryForeground} />
+                    </Pressable>
+                  ) : null}
+                </Card>
+              </MotionPressable>
             );
           }
 
           const done = row.status === "done";
           return (
-            <Pressable
-              key={id}
-              onPress={() => writable && toggleTask.mutate({ id, done: !done })}
-            >
+            <MotionPressable key={id} scaleTo={0.98} onPress={() => openRecord(id)}>
               <Card style={styles.rowCard}>
-                <View style={[styles.checkBox, done && styles.checkBoxDone]}>
+                <Pressable
+                  hitSlop={8}
+                  accessibilityLabel={done ? "Reopen task" : "Mark task done"}
+                  onPress={() => writable && toggleTask.mutate({ id, done: !done })}
+                  style={[styles.checkBox, done && styles.checkBoxDone]}
+                >
                   {done ? <Check size={13} color={COLORS.primaryForeground} /> : null}
-                </View>
+                </Pressable>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.itemTitle, done && styles.strike]}>
                     {String(row.title ?? "Task")}
@@ -370,63 +256,26 @@ export default function CrmScreen() {
                 </View>
                 <StatusBadge value={String(row.status ?? "open")} />
               </Card>
-            </Pressable>
+            </MotionPressable>
           );
         })
       )}
 
-      <MotionPressable
-        scaleTo={0.98}
-        onPress={() => router.push("/(app)/projects")}
-      >
-        <Card style={styles.rowCard}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.itemTitle}>Projects, Companies, Orders & Meetings</Text>
-            <Text style={styles.meta}>Open extended CRM records cleanly</Text>
-          </View>
-          <ChevronRight size={17} color={COLORS.mutedForeground} />
-        </Card>
-      </MotionPressable>
-
-      <Modal visible={addOpen} animationType="slide" transparent onRequestClose={() => setAddOpen(false)}>
-        <View style={styles.backdrop}>
-          <View style={styles.sheet}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.cardTitle}>New {section.slice(0, -1)}</Text>
-              <Pressable onPress={() => setAddOpen(false)}>
-                <X size={20} color={COLORS.foreground} />
-              </Pressable>
-            </View>
-            <InputField
-              label={section === "pipeline" || section === "tasks" ? "Title" : "Name"}
-              value={f1}
-              onChangeText={setF1}
-              placeholder="Enter value…"
-            />
-            {section !== "tasks" ? (
-              <InputField
-                label={section === "pipeline" ? "Value (INR)" : "Phone"}
-                value={f2}
-                onChangeText={setF2}
-                placeholder={section === "pipeline" ? "25000" : "+91 98765 43210"}
-              />
-            ) : null}
-            {section === "contacts" || section === "leads" ? (
-              <InputField
-                label={section === "contacts" ? "Email" : "Source"}
-                value={f3}
-                onChangeText={setF3}
-                placeholder="Optional"
-              />
-            ) : null}
-            <ActionButton
-              label={addRecord.isPending ? "Saving…" : "Save"}
-              onPress={() => addRecord.mutate()}
-              loading={addRecord.isPending}
-            />
-          </View>
-        </View>
-      </Modal>
+      <Card style={{ paddingVertical: 4 }}>
+        <NavRow
+          icon={Building2}
+          title="Projects & companies"
+          desc="Extended CRM records"
+          href="/(app)/projects"
+        />
+        <NavRow
+          icon={Megaphone}
+          title="Campaigns"
+          desc="Call lists built from your contacts"
+          href="/(app)/campaigns"
+          last
+        />
+      </Card>
 
       <PlaceCallSheet
         visible={Boolean(callTarget)}
@@ -440,8 +289,6 @@ export default function CrmScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 6 },
-  leadStageRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   headerPlusBtn: {
     width: 32,
     height: 32,
@@ -451,7 +298,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  cardTitle: { fontFamily: FONTS.sansBold, fontSize: 16, color: COLORS.foreground },
   itemTitle: { fontFamily: FONTS.sansSemiBold, fontSize: 14.5, color: COLORS.foreground },
   meta: { fontFamily: FONTS.sans, fontSize: 12.5, color: COLORS.mutedForeground, marginTop: 2 },
   rowCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
@@ -463,14 +309,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stagePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADIUS.pill,
-    backgroundColor: COLORS.secondary,
-  },
-  stagePillActive: { backgroundColor: COLORS.primary },
-  stagePillText: { fontFamily: FONTS.sansMedium, fontSize: 12, color: COLORS.foreground },
   checkBox: {
     width: 22,
     height: 22,
@@ -482,12 +320,4 @@ const styles = StyleSheet.create({
   },
   checkBoxDone: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   strike: { textDecorationLine: "line-through", color: COLORS.mutedForeground },
-  backdrop: { flex: 1, backgroundColor: "rgba(10,10,10,0.45)", justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
-    padding: 20,
-    gap: 12,
-  },
 });

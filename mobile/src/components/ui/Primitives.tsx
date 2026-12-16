@@ -18,7 +18,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { COLORS, FONTS, RADIUS, SHADOWS } from "@/theme/tokens";
 import { useResponsiveLayout } from "@/theme/responsive";
 import { statusTone } from "@/lib/format";
@@ -130,14 +130,58 @@ export function ScreenHeader({
   );
 }
 
-export function Card({
-  children,
-  style,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.card, SHADOWS.soft, style]}>{children}</View>;
+}
+
+/** A tappable row that opens a sub-page. Use inside a Card, one per linked page. */
+export function NavRow({
+  icon: Icon,
+  title,
+  desc,
+  value,
+  href,
+  last,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  desc?: string;
+  value?: string;
+  href: Parameters<typeof router.push>[0];
+  last?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => {
+        triggerHaptic();
+        router.push(href);
+      }}
+      style={({ pressed }) => [
+        styles.navRow,
+        !last && styles.navRowDivider,
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      {Icon ? (
+        <View style={styles.navIcon}>
+          <Icon size={16} color={COLORS.foreground} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.navTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        {desc ? (
+          <Text style={styles.navDesc} numberOfLines={2}>
+            {desc}
+          </Text>
+        ) : null}
+      </View>
+      {value ? <Text style={styles.navValue}>{value}</Text> : null}
+      <ChevronRight size={16} color={COLORS.mutedForeground} />
+    </Pressable>
+  );
 }
 
 export function ActionButton({
@@ -336,6 +380,19 @@ export function SkeletonBox({ height = 72 }: { height?: number }) {
 }
 
 const styles = StyleSheet.create({
+  navRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  navRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.border },
+  navIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.muted,
+  },
+  navTitle: { fontFamily: FONTS.sansSemiBold, fontSize: 14.5, color: COLORS.foreground },
+  navDesc: { fontFamily: FONTS.sans, fontSize: 12.5, color: COLORS.mutedForeground, marginTop: 2 },
+  navValue: { fontFamily: FONTS.sansSemiBold, fontSize: 13, color: COLORS.mutedForeground },
   safeArea: { flex: 1, backgroundColor: COLORS.background },
   flex: { flex: 1 },
   scrollContent: { padding: 16, gap: 14 },

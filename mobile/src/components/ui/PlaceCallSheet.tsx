@@ -191,6 +191,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: RADIUS.xl,
     padding: 20,
     maxHeight: "82%",
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   sheetHeader: {
     flexDirection: "row",

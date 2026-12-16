@@ -13,6 +13,8 @@ import {
   ChevronRight,
   Coins,
   FolderKanban,
+  History,
+  Layers,
   LogOut,
   Megaphone,
   PhoneOff,
@@ -25,28 +27,101 @@ import { ROLE_LABELS, useAppMode, useOrg } from "@/lib/org";
 import { fetchOrgWalletSummary } from "@/lib/wallet";
 import { formatRupees } from "@/lib/pricing";
 import { COLORS, FONTS, RADIUS } from "@/theme/tokens";
-import { ActionButton, AppScreen, Card, StatusBadge, triggerHaptic } from "@/components/ui/Primitives";
+import {
+  ActionButton,
+  AppScreen,
+  Card,
+  StatusBadge,
+  triggerHaptic,
+} from "@/components/ui/Primitives";
 import { AppTopNav, PageHeading } from "@/components/ui/AppTopNav";
 import { MotionPressable, RiseIn } from "@/components/motion/RiseIn";
 
 const VOICE_ITEMS = [
-  { label: "Voice Library", desc: "Multilingual voices across 11 languages", route: "/(app)/voices", icon: AudioLines },
-  { label: "Voice Agents", desc: "Manage scripts & active AI callers", route: "/(app)/agents", icon: Bot },
-  { label: "Call Campaigns", desc: "Scheduled cohorts & progress", route: "/(app)/campaigns", icon: Megaphone },
-  { label: "Do Not Contact", desc: "Blocked numbers & DNC compliance", route: "/(app)/dnc", icon: PhoneOff },
+  {
+    label: "Voice Library",
+    desc: "Multilingual voices across 11 languages",
+    route: "/(app)/voices",
+    icon: AudioLines,
+  },
+  {
+    label: "Voice Agents",
+    desc: "Manage scripts & active AI callers",
+    route: "/(app)/agents",
+    icon: Bot,
+  },
+  {
+    label: "Call Campaigns",
+    desc: "Scheduled cohorts & progress",
+    route: "/(app)/campaigns",
+    icon: Megaphone,
+  },
+  {
+    label: "Do Not Contact",
+    desc: "Blocked numbers & DNC compliance",
+    route: "/(app)/dnc",
+    icon: PhoneOff,
+  },
 ] as const;
 
 const CRM_ITEMS = [
-  { label: "Contacts, Leads & Pipeline", desc: "Daily deals, tasks & follow-ups", route: "/(app)/(tabs)/crm", icon: Users },
-  { label: "Projects, Companies & Orders", desc: "Extended sales ops & meetings", route: "/(app)/projects", icon: FolderKanban },
-  { label: "Client KYC & Verification", desc: "Customer KYC & workspace docs", route: "/(app)/kyc", icon: BadgeCheck },
+  {
+    label: "Contacts, Leads & Pipeline",
+    desc: "Daily deals, tasks & follow-ups",
+    route: "/(app)/(tabs)/crm",
+    icon: Users,
+  },
+  {
+    label: "Projects, Companies & Orders",
+    desc: "Extended sales ops & meetings",
+    route: "/(app)/projects",
+    icon: FolderKanban,
+  },
+  {
+    label: "Client KYC & Verification",
+    desc: "Customer KYC & workspace docs",
+    route: "/(app)/kyc",
+    icon: BadgeCheck,
+  },
 ] as const;
 
 const WORKSPACE_ITEMS = [
-  { label: "Credits & Billing", desc: "Razorpay top-ups, wallet balance & plans", route: "/(app)/billing", icon: Coins },
-  { label: "Analytics & Usage", desc: "Call outcomes & talk minutes", route: "/(app)/analytics", icon: BarChart3 },
-  { label: "Sarva Guide & Docs", desc: "Voice scripts, CRM sync & billing help", route: "/(app)/docs", icon: BookOpen },
-  { label: "Team & Settings", desc: "Members, notifications & security", route: "/(app)/settings", icon: Settings },
+  {
+    label: "Credits & Billing",
+    desc: "Wallet balance & Razorpay top-ups",
+    route: "/(app)/billing",
+    icon: Coins,
+  },
+  {
+    label: "Plans",
+    desc: "Compare and switch monthly plans",
+    route: "/(app)/billing/plans",
+    icon: Layers,
+  },
+  {
+    label: "Billing history",
+    desc: "Top-ups, plan payments & call charges",
+    route: "/(app)/billing/history",
+    icon: History,
+  },
+  {
+    label: "Analytics & Usage",
+    desc: "Call outcomes & talk minutes",
+    route: "/(app)/analytics",
+    icon: BarChart3,
+  },
+  {
+    label: "Sarva Guide & Docs",
+    desc: "Voice scripts, CRM sync & billing help",
+    route: "/(app)/docs",
+    icon: BookOpen,
+  },
+  {
+    label: "Team & Settings",
+    desc: "Members, notifications & security",
+    route: "/(app)/settings",
+    icon: Settings,
+  },
 ] as const;
 
 export default function MoreScreen() {
@@ -136,12 +211,7 @@ export default function MoreScreen() {
                   }}
                   style={[styles.orgChip, active && styles.orgChipActive]}
                 >
-                  <Text
-                    style={[
-                      styles.orgChipText,
-                      active && { color: COLORS.primaryForeground },
-                    ]}
-                  >
+                  <Text style={[styles.orgChipText, active && { color: COLORS.primaryForeground }]}>
                     {m.organization.name}
                   </Text>
                   {active ? <Check size={12} color={COLORS.primaryForeground} /> : null}
@@ -305,7 +375,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: RADIUS.pill,
   },
-  topUpPillText: { fontFamily: FONTS.sansSemiBold, fontSize: 12.5, color: COLORS.primaryForeground },
+  topUpPillText: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12.5,
+    color: COLORS.primaryForeground,
+  },
   orgSwitcher: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
   orgChip: {
     flexDirection: "row",
@@ -318,7 +392,12 @@ const styles = StyleSheet.create({
   },
   orgChipActive: { backgroundColor: COLORS.primary },
   orgChipText: { fontFamily: FONTS.sansSemiBold, fontSize: 12, color: COLORS.foreground },
-  groupTitle: { fontFamily: FONTS.sansSemiBold, fontSize: 12.5, color: COLORS.mutedForeground, marginLeft: 4 },
+  groupTitle: {
+    fontFamily: FONTS.sansSemiBold,
+    fontSize: 12.5,
+    color: COLORS.mutedForeground,
+    marginLeft: 4,
+  },
   groupCard: { padding: 4 },
   navRow: {
     flexDirection: "row",

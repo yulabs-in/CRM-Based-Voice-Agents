@@ -21,17 +21,102 @@ import { InputField, triggerHaptic } from "./Primitives";
 import { MotionPressable } from "@/components/motion/RiseIn";
 
 const SHORTCUTS = [
-  { label: "AI Agent Builder", sub: "Create & test multilingual scripts", route: "/(app)/(tabs)/agent-builder", icon: Sparkles },
-  { label: "Voice Library", sub: "Preview voices across 11 languages", route: "/(app)/voices", icon: AudioLines },
-  { label: "CRM Contacts & Pipeline", sub: "Contacts, leads, deals & tasks", route: "/(app)/(tabs)/crm", icon: Users },
-  { label: "Live Calls & Recordings", sub: "Dialer, transcripts & audio scrubber", route: "/(app)/(tabs)/calls", icon: PhoneCall },
-  { label: "Voice Agents", sub: "Active scripts & calling bots", route: "/(app)/agents", icon: Bot },
-  { label: "Call Campaigns", sub: "Scheduled outbound cohorts", route: "/(app)/campaigns", icon: Megaphone },
-  { label: "Projects & Sales Ops", sub: "Companies, orders, payments & meetings", route: "/(app)/projects", icon: FolderKanban },
-  { label: "Analytics & Insights", sub: "Outcomes, sentiment & talk minutes", route: "/(app)/analytics", icon: BarChart3 },
-  { label: "Credits & Razorpay Billing", sub: "Wallet balance, top-ups & plans", route: "/(app)/billing", icon: Coins },
-  { label: "Do Not Contact Registry", sub: "Blocked numbers & compliance", route: "/(app)/dnc", icon: PhoneOff },
-  { label: "Sarva Docs & Guide", sub: "How voice CRM & billing work", route: "/(app)/docs", icon: BookOpen },
+  {
+    label: "AI Agent Builder",
+    sub: "Create & test multilingual scripts",
+    route: "/(app)/(tabs)/agent-builder",
+    icon: Sparkles,
+  },
+  {
+    label: "Voice Library",
+    sub: "Preview voices across 11 languages",
+    route: "/(app)/voices",
+    icon: AudioLines,
+  },
+  {
+    label: "CRM Contacts & Pipeline",
+    sub: "Contacts, leads, deals & tasks",
+    route: "/(app)/(tabs)/crm",
+    icon: Users,
+  },
+  {
+    label: "Live Calls & Recordings",
+    sub: "Dialer, transcripts & audio scrubber",
+    route: "/(app)/(tabs)/calls",
+    icon: PhoneCall,
+  },
+  {
+    label: "Voice Agents",
+    sub: "Active scripts & calling bots",
+    route: "/(app)/agents",
+    icon: Bot,
+  },
+  {
+    label: "Call Campaigns",
+    sub: "Scheduled outbound cohorts",
+    route: "/(app)/campaigns",
+    icon: Megaphone,
+  },
+  {
+    label: "Projects & Sales Ops",
+    sub: "Companies, orders, payments & meetings",
+    route: "/(app)/projects",
+    icon: FolderKanban,
+  },
+  {
+    label: "Analytics & Insights",
+    sub: "Outcomes, sentiment & talk minutes",
+    route: "/(app)/analytics",
+    icon: BarChart3,
+  },
+  {
+    label: "Credits & Razorpay Billing",
+    sub: "Wallet balance & top-ups",
+    route: "/(app)/billing",
+    icon: Coins,
+  },
+  {
+    label: "Plans",
+    sub: "Starter, Growth & Scale monthly plans",
+    route: "/(app)/billing/plans",
+    icon: Coins,
+  },
+  {
+    label: "Billing history",
+    sub: "Top-ups, plan payments & call charges",
+    route: "/(app)/billing/history",
+    icon: Coins,
+  },
+  {
+    label: "New contact",
+    sub: "Add a contact to your CRM",
+    route: "/(app)/crm/new?section=contacts",
+    icon: Users,
+  },
+  {
+    label: "New lead",
+    sub: "Capture a new lead",
+    route: "/(app)/crm/new?section=leads",
+    icon: Users,
+  },
+  {
+    label: "New task",
+    sub: "Create a follow-up task",
+    route: "/(app)/crm/new?section=tasks",
+    icon: Users,
+  },
+  {
+    label: "Do Not Contact Registry",
+    sub: "Blocked numbers & compliance",
+    route: "/(app)/dnc",
+    icon: PhoneOff,
+  },
+  {
+    label: "Sarva Docs & Guide",
+    sub: "How voice CRM & billing work",
+    route: "/(app)/docs",
+    icon: BookOpen,
+  },
 ] as const;
 
 export function CommandPaletteModal({
@@ -114,6 +199,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 16,
     gap: 12,
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
   },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.foreground },
